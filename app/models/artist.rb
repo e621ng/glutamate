@@ -13,6 +13,7 @@ class Artist < ApplicationRecord
   validate :validate_user_can_edit
   validate :wiki_page_not_locked
   validate :user_not_limited
+  validate :validate_tag_category, on: :create
   validates :name, tag_name: true, uniqueness: true, if: :name_changed?
   validates :name, :group_name, length: { maximum: 100 }
   before_destroy :log_destroy
@@ -376,6 +377,13 @@ class Artist < ApplicationRecord
   end
 
   module TagMethods
+    def validate_tag_category
+      category = Tag.category_for!(name)
+      if category.present? && category != Tag.categories.artist
+        errors.add(:name, "matches an existing tag that must be in the artist category")
+      end
+    end
+
     def category_id
       Tag.category_for(name)
     end

@@ -62,6 +62,27 @@ RSpec.describe Artist do
       end
     end
 
+    describe "tag category on creation" do
+      it "prevents a member from creating an artist for a general tag" do
+        tag = create(:tag, name: "some_tag")
+        CurrentUser.user = create(:user)
+        artist = build(:artist, name: "Some Tag")
+
+        expect { expect(artist.save).to be(false) }.not_to change(Artist, :count)
+        expect(artist.errors[:name]).to include("matches an existing tag that must be in the artist category")
+        expect(tag.reload.category).to eq(Tag.categories.general)
+      end
+
+      it "prevents an admin from creating an artist for a character tag" do
+        tag = create(:character_tag, name: "some_tag")
+        artist = build(:artist, name: "Some Tag")
+
+        expect { expect(artist.save).to be(false) }.not_to change(Artist, :count)
+        expect(artist.errors[:name]).to include("matches an existing tag that must be in the artist category")
+        expect(tag.reload.category).to eq(Tag.categories.character)
+      end
+    end
+
     # -------------------------------------------------------------------------
     # group_name — length
     # -------------------------------------------------------------------------
