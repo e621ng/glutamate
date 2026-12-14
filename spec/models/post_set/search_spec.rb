@@ -150,6 +150,14 @@ RSpec.describe PostSet do
       set_gamma.update_columns(updated_at: 2.days.ago)
       expect(PostSet.search(order: "updated_at_asc").to_a).to eq([set_alpha, set_gamma, set_beta])
     end
+
+    it "breaks updated_at ties by id descending in both directions" do
+      time = 1.day.ago
+      [set_alpha, set_beta, set_gamma].each { |set| set.update_columns(updated_at: time) }
+      expected = [set_gamma, set_beta, set_alpha]
+      expect(PostSet.search(order: "updated_at").to_a).to eq(expected)
+      expect(PostSet.search(order: "updated_at_asc").to_a).to eq(expected)
+    end
   end
 
   # -------------------------------------------------------------------------

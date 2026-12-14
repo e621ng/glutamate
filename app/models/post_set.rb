@@ -573,9 +573,9 @@ class PostSet < ApplicationRecord
       when "created_at", "id_asc"
         q = q.order(:id)
       when "update", "updated_at"
-        q = q.order(updated_at: :desc)
+        q = q.order(updated_at: :desc, id: :desc)
       when "updated_at_asc"
-        q = q.order(updated_at: :asc)
+        q = q.order(updated_at: :asc, id: :desc)
       else
         q = q.order(id: :desc)
       end
