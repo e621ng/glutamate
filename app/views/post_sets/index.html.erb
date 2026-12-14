@@ -6,19 +6,15 @@
 
     <div id="set-index">
       <% sortable = post_set_index_sortable? %>
-      <% header = ->(column, label, classes) { sortable ? post_set_sort_link(column, label, classes) : tag.span(label, class: [classes, "index-list-column-label"]) } %>
       <div class="index-list index-list-wide index-list-fit set-list">
-        <%= tag.public_send(sortable ? :nav : :div, class: "index-list-header", aria: { label: ("Sort sets" if sortable) }) do %>
-          <% if sortable %>
-            <span class="index-list-sort-by">Sort by</span>
-          <% end %>
-          <%= header.call(:id, "ID", "sl-id") %>
-          <%= header.call(:name, "Name", "sl-name") %>
+        <%= index_list_header(sort_link: (:post_set_sort_link if sortable), label: "Sort sets") do |column| %>
+          <%= column.call(:id, "ID", "sl-id") %>
+          <%= column.call(:name, "Name", "sl-name") %>
           <span class="sl-shortname index-list-column-label">Short Name</span>
           <span class="sl-creator index-list-column-label">Creator</span>
-          <%= header.call(:post_count, "Posts", "sl-posts") %>
+          <%= column.call(:post_count, "Posts", "sl-posts") %>
           <span class="sl-created index-list-column-label">Created</span>
-          <%= header.call(:updated_at, "Updated", "sl-updated") %>
+          <%= column.call(:updated_at, "Updated", "sl-updated") %>
           <span class="sl-status index-list-column-label">Status</span>
         <% end %>
 
