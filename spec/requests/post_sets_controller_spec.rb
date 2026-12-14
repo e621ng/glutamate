@@ -54,26 +54,23 @@ RSpec.describe PostSetsController do
         expect(item.at_css(".sl-status .set-status-public")).not_to be_nil
       end
 
-      it "crowns the sets the user owns" do
+      it "labels the sets the user owns" do
         sign_in_as owner
         get post_sets_path
-        crown = response.parsed_body.at_css("li#set-#{public_set.id} .sl-status .set-status-owner")
-        expect(crown["aria-label"]).to eq("You own this set")
-        expect(crown.at_css("svg[name='crown']")).not_to be_nil
+        expect(response.parsed_body.at_css("li#set-#{public_set.id} .sl-status .set-status-owner").text.strip).to eq("Owner")
         sign_in_as other_member
         get post_sets_path
         expect(response.parsed_body.at_css("li#set-#{public_set.id} .set-status-owner")).to be_nil
       end
 
-      it "links the maintainer, invited and blocked icons to the invites" do
-        { approved_post_set_maintainer: %w[maintainer shield], post_set_maintainer: %w[invited mail], blocked_post_set_maintainer: %w[blocked ban] }.each do |factory, (status, icon)|
+      it "links the maintainer, invited and blocked labels to the invites" do
+        { approved_post_set_maintainer: %w[maintainer Maint.], post_set_maintainer: %w[invited Invited], blocked_post_set_maintainer: %w[blocked Blocked] }.each do |factory, (status, label)|
           create(factory, post_set: public_set, user: other_member)
           sign_in_as other_member
           get post_sets_path
-          link = response.parsed_body.at_css("li#set-#{public_set.id} .sl-status a.set-status-#{status}")
+          link = response.parsed_body.at_css("li#set-#{public_set.id} .sl-status .set-status-#{status} a")
+          expect(link.text).to eq(label)
           expect(link["href"]).to eq(post_set_maintainers_path)
-          expect(link["aria-label"]).to be_present
-          expect(link.at_css("svg[name='#{icon}']")).not_to be_nil
           PostSetMaintainer.where(post_set: public_set).delete_all
         end
       end

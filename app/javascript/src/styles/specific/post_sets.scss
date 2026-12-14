@@ -1,4 +1,3 @@
-@use "colors/palette";
 @use "base/breakpoints";
 
 // The set columns of the index list (common/index_list.scss).
@@ -8,7 +7,7 @@ div#c-sets div#a-index {
     grid-template-areas:
       "name      name      posts"
       "shortname shortname status"
-      "id        creator   creator"
+      "id        creator   relation"
       "dates     dates     dates";
 
     // Created and updated share a line on a card; from 70rem up they are separate columns.
@@ -19,20 +18,18 @@ div#c-sets div#a-index {
       gap: 0 1rem;
     }
 
+    // Updated keeps to the right of the card, on its own line when both do not fit.
+    .sl-updated { margin-left: auto; }
+
     .sl-name, .sl-shortname { overflow-wrap: anywhere; }
-    .sl-posts, .sl-status { justify-self: end; }
+    .sl-posts { justify-self: end; }
 
-    // Public/Private and the user's relation to the set, side by side.
-    .sl-status {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0 0.5rem;
-    }
-
-    .set-status-owner, .set-status-maintainer, .set-status-invited, .set-status-blocked { display: inline-flex; }
-    .set-status-owner { color: palette.color("text-yellow"); }
-    .set-status-blocked { color: palette.color("text-red"); }
+    // On a card, Public/Private sits under the post count and the user's relation to the set under that, next to
+    // the creator. From 70rem up both share the status column, one under the other.
+    .sl-status { display: contents; }
+    .set-status { justify-self: end; }
+    .set-status-public, .set-status-private { grid-area: status; }
+    .set-status-owner, .set-status-maintainer, .set-status-invited, .set-status-blocked { grid-area: relation; }
   }
 
   .sl-id { grid-area: id; }
@@ -56,10 +53,10 @@ div#c-sets div#a-index {
     .sl-created { grid-area: created; }
     .sl-updated { grid-area: updated; }
     .set-list-item .sl-dates { display: contents; }
+    .set-list-item .sl-updated { margin-left: 0; }
 
     .sl-id, .sl-posts { justify-self: end; }
-    // The relation icons line up at the right of the column, apart from Public/Private.
-    .set-list-item .sl-status { justify-self: stretch; justify-content: space-between; }
+    .set-list-item .sl-status { display: block; }
     .sl-creator { overflow-wrap: anywhere; }
   }
 }
