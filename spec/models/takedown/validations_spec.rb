@@ -89,6 +89,29 @@ RSpec.describe Takedown do
   end
 
   # -------------------------------------------------------------------------
+  # source
+  # -------------------------------------------------------------------------
+  describe "source" do
+    it "is invalid without a source" do
+      record = make(source: nil)
+      expect(record).not_to be_valid
+      expect(record.errors[:source]).to be_present
+    end
+
+    it "is invalid with a whitespace-only source" do
+      record = make(source: "   ")
+      expect(record).not_to be_valid
+      expect(record.errors[:source]).to be_present
+    end
+
+    it "does not block updates to legacy records without a source" do
+      td = create(:takedown)
+      td.update_columns(source: nil)
+      expect(td.reload.update(notes: "legacy")).to be(true)
+    end
+  end
+
+  # -------------------------------------------------------------------------
   # instructions
   # -------------------------------------------------------------------------
   describe "instructions" do
