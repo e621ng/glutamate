@@ -464,8 +464,7 @@ RSpec.describe TagAlias do
       ta = create(:tag_alias,
                   antecedent_name: "art_ant2_#{SecureRandom.hex(4)}",
                   consequent_name: "art_con2_#{SecureRandom.hex(4)}")
-      ta.antecedent_tag.update_columns(category: Tag.categories.artist)
-      ta.consequent_tag.update_columns(category: Tag.categories.artist)
+      ta.antecedent_tag.update_columns(category: 1)
       linked_user = create(:user)
       create(:artist, name: ta.antecedent_name, linked_user_id: linked_user.id)
       con_artist = create(:artist, name: ta.consequent_name)
@@ -600,11 +599,6 @@ RSpec.describe TagAlias do
       create(:active_tag_alias,
              antecedent_name: "ra_ant_#{SecureRandom.hex(4)}",
              consequent_name: "ra_con_#{SecureRandom.hex(4)}")
-    end
-
-    before do
-      ta.antecedent_tag.update_columns(category: Tag.categories.artist)
-      ta.consequent_tag.update_columns(category: Tag.categories.artist)
     end
 
     it "renames the artist back to the antecedent name" do
