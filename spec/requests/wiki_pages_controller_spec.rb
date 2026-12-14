@@ -100,6 +100,17 @@ RSpec.describe WikiPagesController do
         get wiki_pages_path, params: { search: { order: "time" } }
         expect(sorted(:edited)).to eq("descending")
       end
+
+      it "does not count every page when the list is only sorted or hides deleted pages" do
+        get wiki_pages_path, params: { search: { order: "title", hide_deleted: "Yes" } }
+        expect(response).to have_http_status(:ok)
+        expect(controller.instance_variable_get(:@wiki_pages).total_count).to eq(Danbooru::Paginator::BaseExtension::UNCOUNTED_TOTAL)
+      end
+
+      it "counts the pages when a filter narrows the list" do
+        get wiki_pages_path, params: { search: { title: "*listed*", order: "title" } }
+        expect(controller.instance_variable_get(:@wiki_pages).total_count).to eq(2)
+      end
     end
   end
 

@@ -12,7 +12,6 @@ class WikiPagesController < ApplicationController
     # Only enable COUNT for searches that actually narrow results, so sorting alone doesn't count every page
     search_params_for_count = search_count_params(
       narrowing: %i[id created_at updated_at title body_matches other_names_match creator_id creator_name parent other_names_present is_locked is_deleted],
-      truthy: %i[hide_deleted],
     )
 
     @wiki_pages = WikiPage.search(search_params).paginate(params[:page], limit: params[:limit], search_count: search_params_for_count)
