@@ -7,14 +7,13 @@
 
       <%= render "search" %>
       <div class="index-list index-list-fit wiki-list">
-        <nav class="index-list-header" aria-label="Sort wiki pages">
-          <span class="index-list-sort-by">Sort by</span>
-          <%= wiki_page_sort_link(:id, "ID", "wl-id") %>
-          <%= wiki_page_sort_link(:title, "Title", "wl-title") %>
-          <%= wiki_page_sort_link(:post_count, "Posts", "wl-posts") %>
-          <%= wiki_page_sort_link(:updated_at, "Last edited", "wl-edited") %>
+        <%= index_list_header(sort_link: :wiki_page_sort_link, label: "Sort wiki pages") do |column| %>
+          <%= column.call(:id, "ID", "wl-id") %>
+          <%= column.call(:title, "Title", "wl-title") %>
+          <%= column.call(:post_count, "Posts", "wl-posts") %>
+          <%= column.call(:updated_at, "Last edited", "wl-edited") %>
           <span class="wl-history index-list-actions index-list-column-label">History</span>
-        </nav>
+        <% end %>
 
         <ul class="index-list-items">
           <% @wiki_pages.each do |wiki_page| %>
