@@ -33,23 +33,15 @@ RSpec.describe PostSetsController do
     end
 
     describe "sortable list" do
+      include_context "with index sort links", "sl"
+
       before { public_set }
 
-      def sort_link(column)
-        response.parsed_body.at_css(".index-list-header a.sl-#{column}")
-      end
-
-      def sort_link_order(column)
-        uri = URI.parse(sort_link(column)["href"])
-        Rack::Utils.parse_nested_query(uri.query).dig("search", "order")
-      end
-
-      # The direction the list is sorted by this column, or nil when it is sorted by another one.
-      def sorted(column)
-        link = sort_link(column)
-        return nil unless link["aria-current"] == "true"
-        link["aria-label"][/sorted (\w+)\z/, 1]
-      end
+      it_behaves_like "a sortable index list",
+                      path: :post_sets_path,
+                      sorts: PostSetsHelper::POST_SET_INDEX_SORTS,
+                      filter: { name: "set" },
+                      sort: { column: :name, order: "name", reversed: "name_desc" }
 
       it "renders the set's id, names, post count and status" do
         get post_sets_path
@@ -107,23 +99,6 @@ RSpec.describe PostSetsController do
         expect(sorted(:updated)).to eq("descending")
         get post_sets_path, params: { search: { order: "shortname" } }
         expect(%i[id name posts updated].map { |column| sorted(column) }).to all(be_nil)
-      end
-
-      it "offers every sort link order in the search form" do
-        get post_sets_path
-        options = response.parsed_body.css("select#search_order option").pluck("value")
-        expect(options).to include(*PostSetsHelper::POST_SET_INDEX_SORTS.values.flat_map(&:keys))
-      end
-
-      it "keeps the other search params and drops the page" do
-        get post_sets_path, params: { search: { name: "set", order: "name" }, page: 2, limit: 10 }
-        params = Rack::Utils.parse_nested_query(URI.parse(sort_link(:name)["href"]).query)
-        expect(params).to eq("search" => { "name" => "set", "order" => "name_desc" }, "limit" => "10")
-      end
-
-      it "keeps the search form closed when the list is only sorted" do
-        get post_sets_path, params: { search: { order: "name" } }
-        expect(response.parsed_body.at_css("#searchform")["style"]).to include("display:none")
       end
 
       it "has no sort links on the sets of a post, which ignore the order" do
