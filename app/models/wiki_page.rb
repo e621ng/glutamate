@@ -122,9 +122,9 @@ class WikiPage < ApplicationRecord
       when "title_desc"
         q = q.order("title desc")
       when "post_count"
-        q = q.includes(:tag).order("tags.post_count desc nulls last").references(:tags)
+        q = q.includes(:tag).order("tags.post_count desc nulls last").order("wiki_pages.title").references(:tags)
       when "post_count_asc"
-        q = q.includes(:tag).order("tags.post_count asc nulls first").references(:tags)
+        q = q.includes(:tag).order("tags.post_count asc nulls first").order("wiki_pages.title").references(:tags)
       when "updated_at_asc"
         q = q.order(updated_at: :asc)
       else

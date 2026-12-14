@@ -248,6 +248,16 @@ RSpec.describe WikiPage do
       expect(result.last).to eq(page_aaa)
     end
 
+    # Many pages share a post count, so pages would shuffle between page loads without a stable tiebreaker
+    it "orders pages with the same post count by title for both post_count orders" do
+      # Created in reverse title order, so the rows don't come back in title order by accident
+      create(:tag, name: "zzz_order_page", post_count: 3)
+      create(:tag, name: "aaa_order_page", post_count: 3)
+      %w[post_count post_count_asc].each do |order|
+        expect(WikiPage.search(title: "*_order_page", order: order).to_a).to eq([page_aaa, page_zzz])
+      end
+    end
+
     it "orders by updated_at ascending when order is 'updated_at_asc'" do
       page_aaa.update_columns(updated_at: 1.minute.from_now)
       result = WikiPage.search(title: "*_order_page", order: "updated_at_asc").to_a
