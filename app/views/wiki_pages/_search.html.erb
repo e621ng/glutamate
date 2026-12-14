@@ -6,5 +6,5 @@
   <%= f.input :other_names_match, label: "Other names", hint: "Use * for wildcard searches" %>
   <%= f.input :other_names_present, collection: %w[Yes No], include_blank: "Any" %>
   <%= f.input :hide_deleted, collection: %w[Yes No] %>
-  <%= f.input :order, collection: [["Updated", "updated_at"], ["Updated (asc)", "updated_at_asc"], ["Created", "id_desc"], ["Created (asc)", "id_asc"], ["Posts", "post_count"], ["Posts (asc)", "post_count_asc"], ["Name", "title_desc"], ["Name (asc)", "title"]] %>
+  <%= f.input :order, collection: [["Updated", "updated_at"], ["Updated (asc)", "updated_at_asc"], ["Created", "id_desc"], ["Created (asc)", "id_asc"], ["Posts", "post_count"], ["Posts (asc)", "post_count_asc"], ["Name", "title"], ["Name (desc)", "title_desc"]] %>
 <% end %>

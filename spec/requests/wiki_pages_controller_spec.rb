@@ -68,7 +68,8 @@ RSpec.describe WikiPagesController do
                       path: :wiki_pages_path,
                       sorts: WikiPagesHelper::WIKI_PAGE_INDEX_SORTS,
                       filter: { title: "*listed*" },
-                      sort: { column: :posts, order: "post_count", reversed: "post_count_asc" }
+                      sort: { column: :posts, order: "post_count", reversed: "post_count_asc" },
+                      plain_option: { label: "Name", column: :title }
 
       it "renders the page's id, title, post count and history link" do
         create(:tag, name: "listed_page", post_count: 1234)
