@@ -41,7 +41,8 @@ RSpec.describe PostSetsController do
                       path: :post_sets_path,
                       sorts: PostSetsHelper::POST_SET_INDEX_SORTS,
                       filter: { name: "set" },
-                      sort: { column: :name, order: "name", reversed: "name_desc" }
+                      sort: { column: :name, order: "name", reversed: "name_desc" },
+                      plain_option: { label: "Name", column: :name }
 
       it "renders the set's id, names, post count and status" do
         get post_sets_path
