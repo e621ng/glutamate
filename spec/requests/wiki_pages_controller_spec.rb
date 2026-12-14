@@ -57,26 +57,18 @@ RSpec.describe WikiPagesController do
     end
 
     describe "sortable list" do
+      include_context "with index sort links", "wl"
+
       let!(:listed_page) { create(:wiki_page, title: "listed_page") }
 
       # A second page, as the index redirects to a single result
       before { create(:wiki_page, title: "other_listed_page") }
 
-      def sort_link(column)
-        response.parsed_body.at_css(".index-list-header a.wl-#{column}")
-      end
-
-      def sort_link_order(column)
-        uri = URI.parse(sort_link(column)["href"])
-        Rack::Utils.parse_nested_query(uri.query).dig("search", "order")
-      end
-
-      # The direction the list is sorted by this column, or nil when it is sorted by another one.
-      def sorted(column)
-        link = sort_link(column)
-        return nil unless link["aria-current"] == "true"
-        link["aria-label"][/sorted (\w+)\z/, 1]
-      end
+      it_behaves_like "a sortable index list",
+                      path: :wiki_pages_path,
+                      sorts: WikiPagesHelper::WIKI_PAGE_INDEX_SORTS,
+                      filter: { title: "*listed*" },
+                      sort: { column: :posts, order: "post_count", reversed: "post_count_asc" }
 
       it "renders the page's id, title, post count and history link" do
         create(:tag, name: "listed_page", post_count: 1234)
@@ -106,23 +98,6 @@ RSpec.describe WikiPagesController do
       it "treats the older time order as the last edited column" do
         get wiki_pages_path, params: { search: { order: "time" } }
         expect(sorted(:edited)).to eq("descending")
-      end
-
-      it "offers every sort link order in the search form" do
-        get wiki_pages_path
-        options = response.parsed_body.css("select#search_order option").pluck("value")
-        expect(options).to include(*WikiPagesHelper::WIKI_PAGE_INDEX_SORTS.values.flat_map(&:keys))
-      end
-
-      it "keeps the other search params and drops the page" do
-        get wiki_pages_path, params: { search: { title: "*listed*", order: "post_count" }, page: 2, limit: 10 }
-        params = Rack::Utils.parse_nested_query(URI.parse(sort_link(:posts)["href"]).query)
-        expect(params).to eq("search" => { "title" => "*listed*", "order" => "post_count_asc" }, "limit" => "10")
-      end
-
-      it "keeps the search form closed when the list is only sorted" do
-        get wiki_pages_path, params: { search: { order: "title" } }
-        expect(response.parsed_body.at_css("#searchform")["style"]).to include("display:none")
       end
     end
   end
