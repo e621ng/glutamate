@@ -48,6 +48,7 @@ RSpec.describe TakedownsController do
       takedown.update_columns(source: nil)
       get takedowns_path
       expect(response).to have_http_status(:ok)
+      expect(response.body).to include("(none)")
     end
 
     it "accepts moderator-level search params as bd_staff" do
@@ -71,6 +72,7 @@ RSpec.describe TakedownsController do
       takedown.update_columns(source: nil)
       get takedown_path(takedown)
       expect(response).to have_http_status(:ok)
+      expect(response.body).to include("(none)")
     end
 
     it "returns 200 when the vericode matches" do
