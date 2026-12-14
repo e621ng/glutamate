@@ -17,7 +17,7 @@
   </div>
 </div>
 
-<%= render "secondary_links" %>
+<%= render "tag_relationships/secondary_links", model: tag_relation.class %>
 
 <% content_for(:page_title) do %>
   Edit <%= model_name.singular.titleize %>

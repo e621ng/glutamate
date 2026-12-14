@@ -29,6 +29,13 @@ RSpec.shared_examples "tag_relationship sortable list" do |factory_name, index_p
     expect(item.at_css(".trl-actions .tag-relationship[data-relationship-id='#{listed.id}']")).not_to be_nil
   end
 
+  it "links the subnav to its own listing and help page" do
+    get send(index_path)
+    route_key = listed.model_name.route_key
+    expect(response.parsed_body.at_css("#subnav-listing-link")["href"]).to eq(send(index_path))
+    expect(response.parsed_body.at_css("#subnav-help-link")["href"]).to eq(help_page_path(id: route_key))
+  end
+
   it "leaves the votes empty for a request without a forum post" do
     get send(index_path)
     route_key = listed.model_name.singular_route_key.dasherize
