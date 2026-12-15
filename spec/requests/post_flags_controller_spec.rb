@@ -165,7 +165,7 @@ RSpec.describe PostFlagsController do
       end
 
       it "explains that the post was flagged while the form was open" do
-        CurrentUser.scoped(create(:user, created_at: 4.days.ago)) { create(:post_flag, post: flaggable_post) }
+        CurrentUser.scoped(create(:user, created_at: 4.days.ago)) { create(:post_flag, post: flaggable_post, reason_name: flag_reason.name) }
         expect { post post_flags_path, params: valid_params }.not_to change(PostFlag, :count)
         expect(response.body).to include("already been flagged for review")
       end
