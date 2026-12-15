@@ -371,7 +371,14 @@ RSpec.describe PostsController do
           get post_path(post)
           expect(notice.at_css("li[data-post-flag-id]").text).to include(post.flags.last.reason)
           expect(statuses).to include("Flagged")
+          expect(html.at_css("a#flag")).to be_nil
         end
+      end
+
+      it "keeps the flag link for members who cannot see the flag" do
+        sign_in_as create(:user)
+        get post_path(post)
+        expect(html.at_css("a#flag")).to be_present
       end
 
       context "when an artist on the post is on the avoid posting list" do
