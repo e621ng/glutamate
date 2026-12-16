@@ -10,6 +10,9 @@ module DoorkeeperAuthorizationCsp
   # CSP source for a redirect_uri: the origin for http(s), the bare scheme for native-app
   # schemes (com.example.app:/cb has no host, and browsers only match hosts on network schemes).
   def redirect_source(redirect_uri)
+    # OOB never leaves the site (Doorkeeper shows the code on its own page).
+    return if Doorkeeper::OAuth::Helpers::URIChecker.oob_uri?(redirect_uri.to_s)
+
     uri = URI.parse(redirect_uri.to_s)
     return if uri.scheme.blank?
     return "#{uri.scheme}:" unless uri.is_a?(URI::HTTP)
