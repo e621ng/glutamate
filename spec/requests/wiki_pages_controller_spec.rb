@@ -101,6 +101,35 @@ RSpec.describe WikiPagesController do
         expect(sorted(:edited)).to eq("descending")
       end
 
+      def count_queries(&)
+        count = 0
+        counter = ->(*, payload) { count += 1 unless %w[SCHEMA TRANSACTION CACHE].include?(payload[:name]) || payload[:cached] }
+        ActiveSupport::Notifications.subscribed(counter, "sql.active_record", &)
+        count
+      end
+
+      it "loads the tags and last editors of all listed pages at once" do
+        # Every page gets its own tag and last editor, so a per-row lookup would add queries per listed page
+        WikiPage.find_each do |page|
+          create(:tag, name: page.title, post_count: 1)
+          page.update_columns(updater_id: create(:user).id)
+        end
+        3.times do |i|
+          page = create(:wiki_page, title: "preloaded_page_#{i}")
+          create(:tag, name: page.title, post_count: 1)
+          page.update_columns(updater_id: create(:user).id)
+        end
+
+        get wiki_pages_path, params: { limit: 2 } # warm-up
+        Rails.cache.clear
+        two_pages = count_queries { get wiki_pages_path, params: { limit: 2 } }
+        Rails.cache.clear
+        five_pages = count_queries { get wiki_pages_path, params: { limit: 5 } }
+        expect(response.parsed_body.css(".wiki-list-item").size).to eq(5)
+        # Batched loads, so listing more pages adds no queries (the query cache can even save one)
+        expect(five_pages).to be <= two_pages
+      end
+
       it "does not count every page when the list is only sorted or hides deleted pages" do
         get wiki_pages_path, params: { search: { order: "title", hide_deleted: "Yes" } }
         expect(response).to have_http_status(:ok)

@@ -17,8 +17,8 @@ class WikiPagesController < ApplicationController
     @wiki_pages = WikiPage.search(search_params).paginate(params[:page], limit: params[:limit], search_count: search_params_for_count)
     respond_with(@wiki_pages) do |format|
       format.html do
-        # The list colours each title by its tag's category and shows its post count
-        ActiveRecord::Associations::Preloader.new(records: @wiki_pages, associations: :tag).call
+        # The list colours each title by its tag's category, shows its post count and links its last editor
+        ActiveRecord::Associations::Preloader.new(records: @wiki_pages, associations: %i[tag updater]).call
         if params[:page].nil? || params[:page].to_i == 1
           if @wiki_pages.length == 1
             redirect_to(wiki_page_path(@wiki_pages.first))
