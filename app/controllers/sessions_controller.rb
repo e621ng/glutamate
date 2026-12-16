@@ -203,7 +203,7 @@ class SessionsController < ApplicationController
     app = Doorkeeper::Application.find_by(uid: query["client_id"].to_s)
     return unless app && Doorkeeper::OAuth::Helpers::URIChecker.valid_for_authorization?(redirect_uri, app.redirect_uri)
 
-    DoorkeeperAuthorizationCsp.redirect_origin(redirect_uri)
+    DoorkeeperAuthorizationCsp.redirect_source(redirect_uri)
   rescue URI::InvalidURIError
     nil
   end
