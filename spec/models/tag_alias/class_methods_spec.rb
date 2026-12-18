@@ -145,6 +145,41 @@ RSpec.describe TagAlias do
       expect(result).to include("new_tag")
       expect(result).to include("unrelated_tag")
     end
+
+    it "preserves and normalizes the protected: prefix when aliasing tags" do
+      expect(TagAlias.to_aliased_query("protected: old_tag")).to eq("protected: new_tag")
+      expect(TagAlias.to_aliased_query("Protected:old_tag")).to eq("protected: new_tag")
+      expect(TagAlias.to_aliased_query("  PROTECTED:   old_tag")).to eq("protected: new_tag")
+    end
+
+    it "strips tag-type prefixes after the protected: prefix" do
+      prefix = TagCategory::MAPPING.keys.first
+      expect(TagAlias.to_aliased_query("protected:#{prefix}:old_tag")).to eq("protected: new_tag")
+      expect(TagAlias.to_aliased_query("protected: #{prefix}:old_tag")).to eq("protected: new_tag")
+      expect(TagAlias.to_aliased_query("protected: -#{prefix}:old_tag")).to eq("protected: -new_tag")
+    end
+
+    it "preserves modifiers and inline comments on protected: lines" do
+      expect(TagAlias.to_aliased_query("protected: -old_tag ~unrelated_tag # note", comments: true))
+        .to eq("protected: -new_tag ~unrelated_tag # note")
+      expect(TagAlias.to_aliased_query("protected: -old_tag ~unrelated_tag # note"))
+        .to eq("protected: -new_tag ~unrelated_tag")
+    end
+
+    it "keeps unprotected and protected versions of the same line separate" do
+      expect(TagAlias.to_aliased_query("old_tag\nprotected: old_tag")).to eq("new_tag\nprotected: new_tag")
+    end
+
+    it "drops a bare protected: line and handles protected: with only a comment" do
+      expect(TagAlias.to_aliased_query("protected:")).to eq("")
+      expect(TagAlias.to_aliased_query("protected:   ")).to eq("")
+      expect(TagAlias.to_aliased_query("protected: # note")).to eq("")
+      expect(TagAlias.to_aliased_query("protected: # note", comments: true)).to eq("protected: # note")
+    end
+
+    it "strips only a single leading protected: prefix" do
+      expect(TagAlias.to_aliased_query("protected: protected: old_tag")).to eq("protected: protected: new_tag")
+    end
   end
 
   # ---------------------------------------------------------------------------

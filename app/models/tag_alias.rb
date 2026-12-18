@@ -156,22 +156,28 @@ class TagAlias < TagRelationship
   end
 
   def self.to_aliased_query(query, overrides: nil, comments: false)
-    query = query.dup
-    # Remove tag types (newline syntax)
-    query.gsub!(/(^| )(-)?(#{TagCategory::MAPPING.keys.sort_by { |x| -x.size }.join('|')}):([\S])/i, '\1\2\4')
-    # Remove tag types (comma syntax)
-    query.gsub!(/, (-)?(#{TagCategory::MAPPING.keys.sort_by { |x| -x.size }.join('|')}):([\S])/i, ', \1\3')
+    categories = TagCategory::MAPPING.keys.sort_by { |x| -x.size }.join("|")
+    category_pattern = /(^| )(-)?(#{categories}):([\S])/i
+    comma_category_pattern = /, (-)?(#{categories}):([\S])/i
 
     lines = query.downcase.split("\n")
     processed = []
     lookup = []
 
     lines.each do |line|
-      content = { tags: [] }
+      content = { tags: [], protected: false }
       if line.strip.empty?
         processed << content
         next
       end
+
+      # Separate the protected: marker before category stripping and tokenization.
+      content[:protected] = true if line.sub!(/\A\s*protected:\s*/, "")
+
+      # Remove tag types (newline syntax)
+      line.gsub!(category_pattern, '\1\2\4')
+      # Remove tag types (comma syntax)
+      line.gsub!(comma_category_pattern, ', \1\3')
 
       # Remove comments
       comment = line.match(/(?: |^)#(.*)/)
@@ -209,7 +215,12 @@ class TagAlias < TagRelationship
       end
       output_line << "# #{line[:comment]}" if comments && !line[:comment].nil?
 
-      output_line.uniq.join(" ")
+      rebuilt = output_line.uniq.join(" ")
+      if line[:protected] && rebuilt.present?
+        "protected: #{rebuilt}"
+      else
+        rebuilt
+      end
     end
 
     # TODO: This causes every empty line except for the very first one will get stripped.
