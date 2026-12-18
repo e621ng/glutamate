@@ -22,6 +22,10 @@ class PostDisapproval < ApplicationRecord
     reasons.map { |r| [r[:label], r[:key]] }
   end
 
+  def self.default_reason
+    reasons.find { |r| r[:default] }&.dig(:key)
+  end
+
   # Falls back to the humanized key for reasons that are no longer configured.
   def self.reason_label(key)
     reasons.find { |r| r[:key] == key }&.dig(:label) || key.to_s.humanize
