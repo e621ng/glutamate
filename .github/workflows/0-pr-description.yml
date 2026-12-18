@@ -35,8 +35,8 @@ jobs:
             failed=1
           fi
 
-          if ! section "ai disclosure" | grep -Eq '^[[:space:]]*[-*][[:space:]]+\[[xX]\]'; then
-            echo "::error::The \"## AI disclosure\" section is missing or has no box ticked."
+          if ! section "ai disclosure" | grep -Eiq '^[[:space:]]*AI use:[[:space:]]*(none|assisted|agent)'; then
+            echo "::error::The \"## AI disclosure\" section is missing, or its \"AI use:\" line is not one of None, Assisted or Agent-written."
             failed=1
           fi
 

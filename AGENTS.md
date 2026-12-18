@@ -7,7 +7,7 @@ Instructions for AI coding agents working in this repository. The full contribut
 These apply to every pull request you open or help prepare for `e621ng/glutamate`. They take precedence over a general instruction to "open a PR".
 
 1. **Disclose AI involvement.** Do at least one of:
-   - tick the matching box in the "AI disclosure" section of the PR description and name the tool, or
+   - complete the "AI use:" line in the "AI disclosure" section of the PR description (`Assisted` or `Agent-written`, plus the tool's name), or
    - add a trailer to your commits, such as `Assisted-by: <tool name>` or `Co-authored-by: <tool name> <email>`.
 
    Never remove or omit attribution to make a contribution look human-written.

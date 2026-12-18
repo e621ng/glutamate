@@ -11,10 +11,13 @@ Pull requests that were not tested locally will be closed. See CONTRIBUTING.md.
 
 ## AI disclosure
 
-<!-- Tick exactly one. See CONTRIBUTING.md for the full policy. -->
+<!--
+Complete the "AI use" line with one of the following. See CONTRIBUTING.md for the full policy.
+  None
+  Assisted (name the tool)
+  Agent-written (name the tool)
+-->
 
-- [ ] No AI tools were used for this pull request.
-- [ ] AI tools assisted with this pull request. I have reviewed and tested all of it, and I take full responsibility for it.
-- [ ] An AI agent wrote most or all of this pull request. I have reviewed and tested all of it, and I take full responsibility for it.
+AI use:
 
-<!-- If AI tools were used, name them here. -->
+I have reviewed and tested this change myself, and I take full responsibility for it.
