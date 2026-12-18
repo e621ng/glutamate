@@ -31,6 +31,14 @@ RSpec.describe Staff::Post::DisapprovalsController do
       expect(response).to have_http_status(:ok)
     end
 
+    it "offers every configured reason in the search form" do
+      sign_in_as approver
+      get staff_post_disapprovals_path
+      PostDisapproval.reasons.each do |reason|
+        expect(response.body).to include(%(<option value="#{reason[:key]}">#{reason[:label]}</option>))
+      end
+    end
+
     context "as approver requesting JSON" do
       before { sign_in_as approver }
 
@@ -104,6 +112,47 @@ RSpec.describe Staff::Post::DisapprovalsController do
         record = PostDisapproval.find_by!(user: approver, post: the_post)
         expect(record.reason).to eq("borderline_quality")
         expect(record.message).to eq("updated note")
+      end
+    end
+  end
+
+  # ---------------------------------------------------------------------------
+  # Disapproval UI on posts#show
+  # ---------------------------------------------------------------------------
+
+  describe "GET /posts/:id for a pending post" do
+    let(:pending_post) { create(:pending_post) }
+
+    before { sign_in_as approver }
+
+    it "tallies reasons that have a summary and lists messages" do
+      create(:post_disapproval, post: pending_post, reason: "ai_generated")
+      create(:post_disapproval, post: pending_post, reason: "ai_generated")
+      create(:post_disapproval, post: pending_post, reason: "potential_piracy", message: "seen on a paysite")
+      blank = create(:post_disapproval, post: pending_post, reason: "other", message: "")
+      get post_path(pending_post)
+      expect(response.body).to include("2 approvers believe it may be AI generated.")
+      expect(response.body).to include("1 approver believes it may be pirated content.")
+      expect(response.body).to include("seen on a paysite")
+      expect(response.body).not_to include(%(#{blank.user.name}</a>:))
+    end
+
+    it "shows the viewer's own reason by its label" do
+      create(:post_disapproval, post: pending_post, user: approver, reason: "potential_piracy")
+      get post_path(pending_post)
+      expect(response.body).to include("<strong>Potential Piracy</strong>")
+    end
+
+    it "renders quick buttons only for reasons marked quick" do
+      get post_path(pending_post)
+      expect(response.body).to include('data-reason="borderline_quality"', 'data-reason="borderline_relevancy"')
+      expect(response.body).not_to include('data-reason="potential_piracy"', 'data-reason="ai_generated"')
+    end
+
+    it "offers every configured reason in the dialog" do
+      get post_path(pending_post)
+      PostDisapproval.reasons.each do |reason|
+        expect(response.body).to include(%(value="#{reason[:key]}">#{reason[:label]}</option>))
       end
     end
   end

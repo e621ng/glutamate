@@ -704,6 +704,21 @@ module Danbooru
       :staff
     end
 
+    # Prebuilt reasons an approver can pick when disapproving a pending post.
+    # * `key`: Stored in `post_disapprovals.reason`. Do not rename keys that are already in use.
+    # * `label`: Shown in the reason dropdowns and on buttons.
+    # * `summary`: Completes "N approvers believe ..." in the post notice. Omit to skip the tally.
+    # * `quick`: Adds a one-click button to the quick-mod bar.
+    def post_disapproval_reasons
+      [
+        { key: "borderline_quality", label: "Borderline Quality", summary: "it does not meet the quality standards", quick: true },
+        { key: "borderline_relevancy", label: "Borderline Relevancy", summary: "it is not relevant to the site", quick: true },
+        { key: "potential_piracy", label: "Potential Piracy", summary: "it may be pirated content" },
+        { key: "ai_generated", label: "AI Generated", summary: "it may be AI generated" },
+        { key: "other", label: "Other" },
+      ]
+    end
+
     def deletion_reasons
       [
         "Inferior version/duplicate of post #%PARENT_ID%",
