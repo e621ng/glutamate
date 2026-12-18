@@ -30,7 +30,10 @@ class CommentsController < ApplicationController
 
   def for_post
     @post = Post.find(params[:id])
-    @comments = @post.comments.includes(:creator, :updater).to_a
+    @comments = Comment.accessible(CurrentUser.user, bypass_user_settings: true)
+                       .where(post_id: @post.id)
+                       .order(is_sticky: :desc, id: :asc)
+                       .includes(:creator, :updater).to_a
     Comment.preload_vote_by!(@comments, CurrentUser.id) unless CurrentUser.user&.is_logged_out?
     comment_html = render_to_string partial: "comments/partials/show/comment", collection: @comments, locals: { post: @post }, formats: [:html]
     respond_with do |format|
@@ -128,17 +131,18 @@ class CommentsController < ApplicationController
       Comment.none.paginate(params[:page], limit: params[:limit], max_count: max_count)
     end
 
+    @show_filtered = request.format.html? && params[:show_filtered] == "1"
     begin
       @comments = Comment
                   .includes(:creator, :updater, post: :uploader)
-                  .search(search_params)
+                  .search(search_params, bypass_user_settings: @show_filtered)
     rescue ActiveRecord::QueryCanceled
       raise unless max_count
       # Expected for overly broad body searches; logged here instead of the exception log
       Rails.logger.warn("Comment body search timed out: #{search_params[:body_matches].inspect}")
       return render_expected_error(422, "Search too broad. Try a more specific search term.")
     end
-    @comments = @comments.above_threshold unless search_params[:id]
+    @comments = @comments.above_threshold unless @show_filtered || search_params[:id]
     @comments = @comments.paginate(params[:page], limit: params[:limit], search_count: search_params_for_count, max_count: max_count)
 
     Comment.preload_vote_by!(@comments, CurrentUser.id) unless CurrentUser.user&.is_logged_out?
