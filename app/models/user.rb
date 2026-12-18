@@ -582,7 +582,7 @@ class User < ApplicationRecord
 
     def is_blacklisting_user?(user)
       return false if blacklisted_tags.blank?
-      bltags = blacklisted_tags.split("\n").map(&:downcase)
+      bltags = blacklisted_tags.split("\n").map { |line| line.downcase.sub(/\A\s*protected:\s*/, "") }
       strings = %W[user:#{user.name.downcase} user:!#{user.id} username:#{user.name.downcase} userid:#{user.id}]
       strings.any? { |str| bltags.include?(str) }
     end
