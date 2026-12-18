@@ -85,6 +85,12 @@ class Comment < ApplicationRecord
       where(conditions.join(" AND "), *arguments)
     end
 
+    def hidden_by_preference?(post, user = CurrentUser.user)
+      return false if user.is_logged_out? || user.show_hidden_comments?
+
+      accessible(user, bypass_user_settings: true).exists?(post_id: post.id, is_hidden: true)
+    end
+
     # Score filtering: comments that meet the user's score threshold or are sticky.
     def above_threshold(user = CurrentUser.user)
       where("comments.is_sticky = true OR comments.score >= ?", user.comment_threshold)
@@ -113,9 +119,10 @@ class Comment < ApplicationRecord
       params[:body_matches].present? && params[:body_matches].exclude?("*")
     end
 
-    def search(params)
-      q = super.includes(:creator).includes(:updater).includes(:post)
-      q = q.accessible(CurrentUser.user, bypass_user_settings: params[:id].present?)
+    def search(params = nil, bypass_user_settings: false, **filters)
+      params ||= filters
+      q = super(params).includes(:creator).includes(:updater).includes(:post)
+      q = q.accessible(CurrentUser.user, bypass_user_settings: bypass_user_settings || params[:id].present?)
       creator_filter_applied = false
 
       # Body search: resolve the newest matching IDs once, so the page and count queries don't repeat the full-text scan

@@ -1,3 +1,10 @@
+<% query = request.query_parameters.except("page", "show_filtered") %>
+<% if @show_filtered %>
+  <%= link_to "Hide filtered comments", comments_path(query) %>
+<% else %>
+  <%= link_to "Show filtered comments", comments_path(query.merge(show_filtered: 1)) %>
+<% end %>
+
 <div id="p-index-by-comment" class="comments-for-post">
     <% @comments.each do |comment| %>
       <% if comment.post.present? %>
