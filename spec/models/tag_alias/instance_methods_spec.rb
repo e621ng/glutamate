@@ -273,6 +273,20 @@ RSpec.describe TagAlias do
       expect(user.reload.blacklisted_tags).to include(ta.consequent_name)
       expect(user.reload.blacklisted_tags).not_to include(ta.antecedent_name)
     end
+
+    it "preserves the protected: prefix when updating user blacklists" do
+      ta = create(:tag_alias,
+                  antecedent_name: "bl_pant_#{SecureRandom.hex(4)}",
+                  consequent_name: "bl_pcon_#{SecureRandom.hex(4)}")
+      ta.update_columns(status: "processing")
+
+      user = create(:user)
+      user.update_column(:blacklisted_tags, "protected:#{ta.antecedent_name}")
+
+      ta.update_blacklists
+
+      expect(user.reload.blacklisted_tags).to eq("protected: #{ta.consequent_name}")
+    end
   end
 
   # ---------------------------------------------------------------------------
