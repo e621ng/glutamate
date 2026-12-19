@@ -58,11 +58,11 @@ RSpec.describe CommentsController do
       let(:member) { RSpec::Mocks.with_temporary_scope { create(:user, comment_threshold: 0, show_hidden_comments: false) } }
 
       def comment_ids
-        Nokogiri::HTML(response.body).css("article.comment").map { |node| node["data-comment-id"].to_i }
+        response.parsed_body.css("article.comment").map { |node| node["data-comment-id"].to_i }
       end
 
       def toggle_link(label)
-        Nokogiri::HTML(response.body).css("a").find { |link| link.text == label }["href"]
+        response.parsed_body.css("a").find { |link| link.text == label }["href"]
       end
 
       it "toggles an empty search without losing the query, order or limit" do
@@ -110,17 +110,17 @@ RSpec.describe CommentsController do
         sign_in_as member
         get comments_path(search: { id: low.id })
         expect(comment_ids).to eq([low.id])
-        expect(Nokogiri::HTML(response.body).css("div.filtered-comments-toggle")).to be_empty
+        expect(response.parsed_body.css("div.filtered-comments-toggle")).to be_empty
 
         get comments_path(search: { id: visible.id }, show_filtered: 1)
-        expect(Nokogiri::HTML(response.body).css("div.filtered-comments-toggle")).to be_empty
+        expect(response.parsed_body.css("div.filtered-comments-toggle")).to be_empty
 
         low.update_columns(score: 0)
         get comments_path
         expect(comment_ids).to contain_exactly(visible.id, low.id)
-        expect(Nokogiri::HTML(response.body).css("div.filtered-comments-toggle")).to be_empty
+        expect(response.parsed_body.css("div.filtered-comments-toggle")).to be_empty
         get comments_path(show_filtered: 1)
-        expect(Nokogiri::HTML(response.body).css("div.filtered-comments-toggle")).to be_empty
+        expect(response.parsed_body.css("div.filtered-comments-toggle")).to be_empty
       end
 
       it "keeps other users' hidden comments private for anonymous and member viewers" do
