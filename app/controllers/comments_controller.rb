@@ -131,18 +131,34 @@ class CommentsController < ApplicationController
       Comment.none.paginate(params[:page], limit: params[:limit], max_count: max_count)
     end
 
-    @show_filtered = request.format.html? && params[:show_filtered] == "1"
+    # HTML views search with the viewer's settings bypassed once, then derive the filtered view from that,
+    # so the toggle can tell whether anything is filtered without repeating the search.
+    html = request.format.html?
+    id_lookup = search_params[:id].present?
+    @show_filtered = html && !id_lookup && params[:show_filtered] == "1"
     begin
       @comments = Comment
                   .includes(:creator, :updater, post: :uploader)
-                  .search(search_params, bypass_user_settings: @show_filtered)
+                  .search(search_params, bypass_user_settings: html)
     rescue ActiveRecord::QueryCanceled
       raise unless max_count
       # Expected for overly broad body searches; logged here instead of the exception log
       Rails.logger.warn("Comment body search timed out: #{search_params[:body_matches].inspect}")
       return render_expected_error(422, "Search too broad. Try a more specific search term.")
     end
-    @comments = @comments.above_threshold unless @show_filtered || search_params[:id]
+    unless id_lookup
+      # Without the bypass, accessible only adds is_hidden = false for viewers who hide hidden comments
+      hides_hidden = html && !CurrentUser.user.is_logged_out? && !CurrentUser.user.show_hidden_comments?
+      if html
+        filtered = @comments.below_threshold
+        filtered = filtered.or(@comments.where(is_hidden: true)) if hides_hidden
+        @has_filtered = filtered.exists?
+      end
+      unless @show_filtered
+        @comments = @comments.where(is_hidden: false) if hides_hidden
+        @comments = @comments.above_threshold
+      end
+    end
     @comments = @comments.paginate(params[:page], limit: params[:limit], search_count: search_params_for_count, max_count: max_count)
 
     Comment.preload_vote_by!(@comments, CurrentUser.id) unless CurrentUser.user&.is_logged_out?

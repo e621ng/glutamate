@@ -73,14 +73,14 @@ RSpec.describe CommentsController do
         get comments_path(search: search, limit: 10, page: 1)
         expect(comment_ids).to be_empty
 
-        reveal = toggle_link("Show filtered comments")
+        reveal = toggle_link("Show Filtered Comments")
         expect(Rack::Utils.parse_nested_query(URI.parse(reveal).query)).to eq(
           "search" => search.stringify_keys, "limit" => "10", "show_filtered" => "1",
         )
         get reveal
         expect(comment_ids).to eq([low.id])
 
-        get toggle_link("Hide filtered comments")
+        get toggle_link("Hide Filtered Comments")
         expect(response).to have_http_status(:ok)
         expect(comment_ids).to be_empty
         expect(member.reload.comment_threshold).to eq(0)
@@ -92,7 +92,7 @@ RSpec.describe CommentsController do
         sign_in_as member
         get comments_path
         expect(comment_ids).to be_empty
-        get toggle_link("Show filtered comments")
+        get toggle_link("Show Filtered Comments")
         expect(comment_ids).to include(hidden.id)
         expect(member.reload.show_hidden_comments?).to be(false)
 
@@ -102,6 +102,25 @@ RSpec.describe CommentsController do
         expect(response.parsed_body).to be_empty
         get comments_path(format: :json, search: { id: hidden.id })
         expect(response.parsed_body.pluck("id")).to eq([hidden.id])
+      end
+
+      it "omits the toggle when nothing is filtered or the search is an ID lookup" do
+        visible = create(:comment, score: 5)
+        low = create(:comment, score: -2)
+        sign_in_as member
+        get comments_path(search: { id: low.id })
+        expect(comment_ids).to eq([low.id])
+        expect(Nokogiri::HTML(response.body).css("div.filtered-comments-toggle")).to be_empty
+
+        get comments_path(search: { id: visible.id }, show_filtered: 1)
+        expect(Nokogiri::HTML(response.body).css("div.filtered-comments-toggle")).to be_empty
+
+        low.update_columns(score: 0)
+        get comments_path
+        expect(comment_ids).to contain_exactly(visible.id, low.id)
+        expect(Nokogiri::HTML(response.body).css("div.filtered-comments-toggle")).to be_empty
+        get comments_path(show_filtered: 1)
+        expect(Nokogiri::HTML(response.body).css("div.filtered-comments-toggle")).to be_empty
       end
 
       it "keeps other users' hidden comments private for anonymous and member viewers" do
