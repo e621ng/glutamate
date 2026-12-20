@@ -119,10 +119,13 @@ class Comment < ApplicationRecord
       params[:body_matches].present? && params[:body_matches].exclude?("*")
     end
 
-    def search(params = nil, bypass_user_settings: false, **filters)
-      params ||= filters
-      q = super(params).includes(:creator).includes(:updater).includes(:post)
-      q = q.accessible(CurrentUser.user, bypass_user_settings: bypass_user_settings || params[:id].present?)
+    def search(params)
+      search_unrestricted(params).accessible(CurrentUser.user, bypass_user_settings: params[:id].present?)
+    end
+
+    # The search filters without the visibility check. Callers must chain `accessible` themselves.
+    def search_unrestricted(params)
+      q = method(:search).super_method.call(params).includes(:creator).includes(:updater).includes(:post)
       creator_filter_applied = false
 
       # Body search: resolve the newest matching IDs once, so the page and count queries don't repeat the full-text scan

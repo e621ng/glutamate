@@ -139,7 +139,8 @@ class CommentsController < ApplicationController
     begin
       @comments = Comment
                   .includes(:creator, :updater, post: :uploader)
-                  .search(search_params, bypass_user_settings: html)
+                  .search_unrestricted(search_params)
+                  .accessible(CurrentUser.user, bypass_user_settings: html || id_lookup)
     rescue ActiveRecord::QueryCanceled
       raise unless max_count
       # Expected for overly broad body searches; logged here instead of the exception log

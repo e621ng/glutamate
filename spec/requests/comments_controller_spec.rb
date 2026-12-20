@@ -290,10 +290,10 @@ RSpec.describe CommentsController do
       end
 
       it "returns 410 for pages beyond the search window without running the search" do
-        allow(Comment).to receive(:search).and_call_original
+        allow(Comment).to receive(:search_unrestricted).and_call_original
         get comments_path(format: :json, limit: 2, page: 3, search: { body_matches: "uniqueterm" })
         expect(response).to have_http_status(:gone)
-        expect(Comment).not_to have_received(:search)
+        expect(Comment).not_to have_received(:search_unrestricted)
       end
 
       it "does not cap pages for wildcard body searches" do
@@ -304,7 +304,7 @@ RSpec.describe CommentsController do
 
     describe "body_matches timeout" do
       it "returns 422 without logging an exception" do
-        allow(Comment).to receive(:search).and_raise(ActiveRecord::QueryCanceled)
+        allow(Comment).to receive(:search_unrestricted).and_raise(ActiveRecord::QueryCanceled)
         expect do
           get comments_path(format: :json, search: { body_matches: "her" })
         end.not_to change(ExceptionLog, :count)
@@ -312,7 +312,7 @@ RSpec.describe CommentsController do
       end
 
       it "still logs timeouts for other searches" do
-        allow(Comment).to receive(:search).and_raise(ActiveRecord::QueryCanceled)
+        allow(Comment).to receive(:search_unrestricted).and_raise(ActiveRecord::QueryCanceled)
         expect do
           get comments_path(format: :json, search: { post_id: "1" })
         end.to change(ExceptionLog, :count).by(1)
