@@ -48,6 +48,7 @@ class Comment < ApplicationRecord
   scope :deleted, -> { where(is_hidden: true) }
   scope :undeleted, -> { where(is_hidden: false) }
   scope :stickied, -> { where(is_sticky: true) }
+  scope :post_order, -> { order(is_sticky: :desc, id: :asc) }
 
   module SearchMethods
     # NOTE: Ensure that logic here matches that in AccessMethods

@@ -32,7 +32,7 @@ class CommentsController < ApplicationController
     @post = Post.find(params[:id])
     @comments = Comment.accessible(CurrentUser.user, bypass_user_settings: true)
                        .where(post_id: @post.id)
-                       .order(is_sticky: :desc, id: :asc)
+                       .post_order
                        .includes(:creator, :updater).to_a
     Comment.preload_vote_by!(@comments, CurrentUser.id) unless CurrentUser.user&.is_logged_out?
     comment_html = render_to_string partial: "comments/partials/show/comment", collection: @comments, locals: { post: @post }, formats: [:html]
