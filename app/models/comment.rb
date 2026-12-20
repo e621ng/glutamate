@@ -88,7 +88,7 @@ class Comment < ApplicationRecord
     def hidden_by_preference?(post, user = CurrentUser.user)
       return false if user.is_logged_out? || user.show_hidden_comments?
 
-      accessible(user, bypass_user_settings: true).exists?(post_id: post.id, is_hidden: true)
+      accessible(user, bypass_user_settings: true).where(post_id: post.id, is_hidden: true).exists?
     end
 
     # Score filtering: comments that meet the user's score threshold or are sticky.
