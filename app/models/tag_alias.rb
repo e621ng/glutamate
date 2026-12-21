@@ -155,7 +155,7 @@ class TagAlias < TagRelationship
     TagAlias.to_aliased_with_originals(names).values
   end
 
-  def self.to_aliased_query(query, overrides: nil, comments: false)
+  def self.to_aliased_query(query, overrides: nil, comments: false, blacklist: false)
     categories = TagCategory::MAPPING.keys.sort_by { |x| -x.size }.join("|")
     category_pattern = /(^| )(-)?(#{categories}):([\S])/i
     comma_category_pattern = /, (-)?(#{categories}):([\S])/i
@@ -172,7 +172,7 @@ class TagAlias < TagRelationship
       end
 
       # Separate the protected: marker before category stripping and tokenization.
-      content[:protected] = true if line.sub!(/\A\s*protected:\s*/, "")
+      content[:protected] = true if blacklist && line.sub!(/\A\s*protected:\s*/, "")
 
       # Remove tag types (newline syntax)
       line.gsub!(category_pattern, '\1\2\4')
@@ -530,7 +530,7 @@ class TagAlias < TagRelationship
   def update_blacklists
     User.without_timeout do
       User.where_ilike(:blacklisted_tags, "*#{antecedent_name}*").find_each(batch_size: 50) do |user|
-        fixed_blacklist = TagAlias.to_aliased_query(user.blacklisted_tags, comments: true)
+        fixed_blacklist = TagAlias.to_aliased_query(user.blacklisted_tags, comments: true, blacklist: true)
         user.update_column(:blacklisted_tags, fixed_blacklist)
       end
     end

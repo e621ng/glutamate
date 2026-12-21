@@ -336,6 +336,20 @@ RSpec.describe TagAlias do
       expect(post.reload.locked_tags).to include(ta.consequent_name)
       expect(post.reload.locked_tags).not_to include(ta.antecedent_name)
     end
+
+    it "does not treat protected: as a prefix in post locked_tags" do
+      ta = create(:tag_alias,
+                  antecedent_name: "lock_pant_#{SecureRandom.hex(4)}",
+                  consequent_name: "lock_pcon_#{SecureRandom.hex(4)}")
+      ta.update_columns(status: "processing")
+
+      post = create(:post)
+      post.update_column(:locked_tags, "protected:#{ta.antecedent_name}")
+
+      ta.update_posts_locked_tags
+
+      expect(post.reload.locked_tags).to eq("protected:#{ta.antecedent_name}")
+    end
   end
 
   # ---------------------------------------------------------------------------
