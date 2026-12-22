@@ -109,7 +109,14 @@ describe("BlacklistWidget", () => {
     const $normal = thumb("wolf", 2);
     const { $widget, Blacklist } = await load(["protected: fox", "wolf"]);
 
-    $widget.find("li").first().trigger("click");
+    const $protectedItem = $widget.find("li").first();
+    expect($protectedItem.attr("protected")).toBe("true");
+    expect($protectedItem.attr("aria-disabled")).toBe("true");
+    expect($protectedItem.attr("title")).toBe("Protected filter (cannot be toggled)");
+    expect($protectedItem.find("a").attr("tabindex")).toBe("-1");
+    expect($widget.find("li").eq(1).attr("protected")).toBeUndefined();
+
+    $protectedItem.trigger("click");
     await tick();
     expect(Blacklist.filters["fox"].enabled).toBe(true);
     expect($protected.hasClass("blacklisted")).toBe(true);

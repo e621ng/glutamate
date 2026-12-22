@@ -129,7 +129,12 @@ export default class BlacklistWidget {
       }
 
       const entry = $("<li>")
-        .attr("enabled", filter.enabled + "")
+        .attr({
+          "enabled": filter.enabled + "",
+          "protected": filter.protected ? "true" : null,
+          "aria-disabled": filter.protected ? "true" : null,
+          "title": filter.protected ? "Protected filter (cannot be toggled)" : null,
+        })
         .on("click", () => {
           if (filter.protected) return;
           // The Blacklist commits and rebuilds the widget
@@ -138,7 +143,10 @@ export default class BlacklistWidget {
         .appendTo(this.$container);
 
       const link = $("<a>")
-        .attr("href", "/posts?tags=" + encodeURIComponent(name))
+        .attr({
+          "href": "/posts?tags=" + encodeURIComponent(name),
+          "tabindex": filter.protected ? "-1" : null,
+        })
         .text(
           name
             .replace(/_/g, "\u200b_")   // zero-width space: allow tags to linebreak on underscores
