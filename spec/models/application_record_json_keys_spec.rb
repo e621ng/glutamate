@@ -33,8 +33,6 @@ RSpec.describe ApplicationRecord do
       ],
       "AsnRange" => %w[id first_ip last_ip asn name country],
       "AutomodRule" => %w[id name description regex enabled creator_id created_at updated_at apply_to],
-      "AvoidPosting" => %w[id creator_id updater_id artist_id details is_active created_at updated_at],
-      "AvoidPostingVersion" => %w[id updater_id avoid_posting_id details is_active updated_at],
       "Ban" => %w[id user_id reason banner_id expires_at created_at updated_at ban_flags],
       "Blip" => %w[
         id creator_id body response_to is_deleted created_at updated_at warning_type warning_user_id
@@ -224,8 +222,6 @@ RSpec.describe ApplicationRecord do
   # Added on top of member_keys when the viewer is an admin
   let(:admin_only_keys) do
     {
-      "AvoidPosting" => %w[staff_notes],
-      "AvoidPostingVersion" => %w[staff_notes],
       "PostFlag" => %w[creator_id note],
       "Upload" => %w[backtrace md5_confirmation],
     }
