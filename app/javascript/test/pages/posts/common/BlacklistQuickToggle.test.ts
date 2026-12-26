@@ -65,4 +65,20 @@ describe("BlacklistQuickToggle", () => {
     expect(item("wolf").classList.contains("blacklisted")).toBe(false);
     expect(item("fox").classList.contains("blacklisted")).toBe(true);
   });
+
+  it("marks protected single-tag entries and refuses to remove them", async () => {
+    const alertMock = vi.fn();
+    vi.stubGlobal("alert", alertMock);
+    user.blacklist = ["protected: wolf", "protected:fox", "wolf"];
+    render();
+    await load();
+
+    expect(item("wolf").classList.contains("blacklisted")).toBe(true);
+    expect(item("fox").classList.contains("blacklisted")).toBe(true);
+
+    toggle("wolf");
+    expect(alertMock).toHaveBeenCalledOnce();
+    expect(user.blacklist).toEqual(["protected: wolf", "protected:fox", "wolf"]);
+    expect(item("wolf").classList.contains("blacklisted")).toBe(true);
+  });
 });

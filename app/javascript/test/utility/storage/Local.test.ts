@@ -229,6 +229,20 @@ describe("LStorage", () => {
     });
   });
 
+  describe("Blacklist.ProtectToggleRMB", () => {
+    it("defaults to false, persists true, and clears when reset to false", async () => {
+      const LStorage = await freshStorage();
+      expect(LStorage.Blacklist.ProtectToggleRMB).toBe(false);
+
+      LStorage.Blacklist.ProtectToggleRMB = true;
+      expect(localStorage.getItem("e6.blk.protect_rmb")).toBe("true");
+      expect(LStorage.Blacklist.ProtectToggleRMB).toBe(true);
+
+      LStorage.Blacklist.ProtectToggleRMB = false;
+      expect(localStorage.getItem("e6.blk.protect_rmb")).toBeNull();
+    });
+  });
+
   describe("Blacklist.AnonymousBlacklist", () => {
     it("falls back to the blacklisted-tags metatag when unset, persists it, then caches", async () => {
       setMeta("blacklisted-tags", JSON.stringify(["foo", "bar"]));

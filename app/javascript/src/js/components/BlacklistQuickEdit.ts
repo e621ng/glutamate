@@ -1,5 +1,6 @@
 import CurrentUser from "@/models/CurrentUser";
 import Dialog from "@/components/dialog";
+import LStorage from "@/utility/storage/Local";
 
 /** The "edit blacklist" dialog in the posts sidebar, also used on uploads#new and post favorites. */
 export default class BlacklistQuickEdit {
@@ -46,9 +47,19 @@ export default class BlacklistQuickEdit {
       dialog.close();
     });
 
+    const $rmbToggle = $("#blacklist-rmb-toggle");
+    if ($rmbToggle.length) {
+      $rmbToggle
+        .prop("checked", LStorage.Blacklist.ProtectToggleRMB)
+        .on("change", () => {
+          LStorage.Blacklist.ProtectToggleRMB = $rmbToggle.prop("checked") === true;
+        });
+    }
+
     $("#blacklist-edit-link").on("click", function (event) {
       event.preventDefault();
       $("#blacklist-edit").val(CurrentUser.blacklist.join("\n"));
+      $rmbToggle.prop("checked", LStorage.Blacklist.ProtectToggleRMB);
       dialog.open();
     });
 

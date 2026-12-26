@@ -164,4 +164,40 @@ describe("BlacklistWidget", () => {
     expect($widget.find("li").length).toBe(1);
     expect($widget.find("button").css("display")).toBe("none");
   });
+
+  it("ignores right-click when ProtectToggleRMB is disabled", async () => {
+    thumb("fox", 1);
+    const { $widget, Blacklist } = await load(["fox"]);
+
+    const event = $.Event("contextmenu");
+    $widget.find("li").first().trigger(event);
+    await tick();
+
+    expect(event.isDefaultPrevented()).toBe(false);
+    expect(Blacklist.filters["fox"].protected).toBe(false);
+  });
+
+  it("toggles protection on right-click when ProtectToggleRMB is enabled", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) })));
+    localStorage.setItem("e6.blk.protect_rmb", "true");
+    thumb("fox", 1);
+    const { $widget, Blacklist } = await load(["fox"]);
+    const CurrentUser = (await import("@/models/CurrentUser")).default;
+
+    const protectEvent = $.Event("contextmenu");
+    $widget.find("li").first().trigger(protectEvent);
+    await tick();
+    expect(protectEvent.isDefaultPrevented()).toBe(true);
+    expect(CurrentUser.blacklist).toEqual(["protected: fox"]);
+    expect(Blacklist.filters["fox"].protected).toBe(true);
+    expect($widget.find("li").first().attr("protected")).toBe("true");
+
+    const unprotectEvent = $.Event("contextmenu");
+    $widget.find("li").first().trigger(unprotectEvent);
+    await tick();
+    expect(unprotectEvent.isDefaultPrevented()).toBe(true);
+    expect(CurrentUser.blacklist).toEqual(["fox"]);
+    expect(Blacklist.filters["fox"].protected).toBe(false);
+    expect($widget.find("li").first().attr("protected")).toBeUndefined();
+  });
 });

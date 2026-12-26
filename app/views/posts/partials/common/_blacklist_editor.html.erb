@@ -2,6 +2,13 @@
   <h4>Tag Blacklist</h4>
   <p><%= link_to "Blacklist Help", help_page_path(id: "blacklist") %></p>
   <textarea id="blacklist-edit" rows="8" cols="30"></textarea>
-  <input type="button" value="Save" id="blacklist-save"/>
-  <input type="button" value="Cancel" id="blacklist-cancel" />
+  <div class="blacklist-edit-footer">
+    <input type="button" value="Save" id="blacklist-save"/>
+    <div class="blacklist-rmb-setting">
+      <span class="blacklist-rmb-label">Toggle protection via RMB</span>
+      <input type="checkbox" id="blacklist-rmb-toggle" class="st-toggle" />
+      <label for="blacklist-rmb-toggle" class="st-toggle" role="switch">!</label>
+    </div>
+    <input type="button" value="Cancel" id="blacklist-cancel" />
+  </div>
 </div>

@@ -1,3 +1,4 @@
+import Filter from "@/core/blacklist/Filter";
 import CurrentUser from "@/models/CurrentUser";
 
 /** The blacklist toggle buttons next to each tag in the posts sidebar. */
@@ -34,6 +35,16 @@ export default class BlacklistQuickToggle {
       const tag = target.data("tag");
       if (!tag) return;
 
+      const normalizedTag = String(tag).toLowerCase();
+      const isProtected = CurrentUser.blacklist.some((entry) => {
+        const parsed = Filter.create(entry);
+        return !!parsed && parsed.protected && parsed.text === normalizedTag;
+      });
+      if (isProtected) {
+        alert(`"${tag}" is a protected blacklist rule and cannot be removed here.`);
+        return;
+      }
+
       if (CurrentUser.blacklist.includes(tag)) {
         if (!confirm(`Are you sure you want to remove "${tag}" from your blacklist?`)) return;
         CurrentUser.blacklist = CurrentUser.blacklist.filter(n => n !== tag);
@@ -54,8 +65,9 @@ export default class BlacklistQuickToggle {
 
   private markBlacklisted (): void {
     for (const one of CurrentUser.blacklist) {
-      if (one.includes(" ") || !this.tagListCache[one]) continue;
-      this.tagListCache[one].addClass("blacklisted");
+      const parsed = Filter.create(one);
+      if (!parsed || parsed.text.includes(" ") || !this.tagListCache[parsed.text]) continue;
+      this.tagListCache[parsed.text].addClass("blacklisted");
     }
   }
 }

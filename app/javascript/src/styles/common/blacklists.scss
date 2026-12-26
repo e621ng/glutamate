@@ -20,12 +20,37 @@
     text-align: right;
     text-wrap: nowrap;
   }
+  .blacklist-edit-footer {
+    grid-column: -1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .blacklist-rmb-setting {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+
+    .blacklist-rmb-label {
+      font-size: 0.8em;
+      font-weight: normal;
+      line-height: 1.1;
+      color: var(--color-text);
+      opacity: 0.85;
+    }
+
+    label.st-toggle {
+      flex-shrink: 0;
+    }
+  }
   #blacklist-save,
   #blacklist-cancel {
     width: min-content;
     height: 2em;
+    flex-shrink: 0;
   }
-  #blacklist-cancel { justify-self: end; }
 }
 
 /*** Sidebar Blacklist ***/
@@ -278,6 +303,23 @@ article.blacklisted-user {
   }
 }
 
+// Theme adjustments for light/red themes where a dark 0.3 tint hurts contrast
+body[data-th-main="serpent"] .blacklist-ui .blacklist-filters li[protected="true"] {
+  background: rgba(0, 0, 0, 0.08);
+  border-color: color-mix(in srgb, var(--color-text) 25%, transparent);
+  opacity: 0.8;
+}
+
+body[data-th-main="hotdog"] .blacklist-ui .blacklist-filters li[protected="true"] {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(0, 0, 0, 0.3);
+  opacity: 0.85;
+}
+
+article.thumbnail.blacklisted:not(.avatar) a.thm-link {
+  background-color: rgba(0, 0, 0, 0.3);
+}
+
 #image-container.blacklisted {
   img,
   video {
@@ -285,9 +327,8 @@ article.blacklisted-user {
     width: 0px !important;
     padding: 150px 150px 0px 0px !important;
     background-image: url("~/images/blacklisted-preview.png") !important;
-    background-color: #0003;
+    background-color: rgba(0, 0, 0, 0.3) !important; // Keep dark tint and prevent custom color from showing through
     background-size: contain;
-    background-color: unset !important; // Prevent custom color from showing through
 
     @include breakpoints.mobile {
       background-size: 100px !important;
