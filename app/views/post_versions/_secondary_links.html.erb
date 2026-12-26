@@ -1,12 +1,6 @@
+<%= render "posts/partials/common/secondary_links" %>
+
 <% content_for(:secondary_links) do %>
-  <%= subnav_link_to "Listing", posts_path %>
-  <%= subnav_link_to "Upload", new_upload_path if CurrentUser.user.is_member? %>
-  <%= subnav_link_to "Hot", posts_path(tags: "order:hot", d: "1") %>
-  <%= subnav_link_to "Popular", popular_index_path %>
-  <%= subnav_link_to "Favorites", favorites_path if CurrentUser.user.is_logged_in? %>
-  <%= subnav_link_to "Changes", post_versions_path %>
-  <%= subnav_link_to "Saved", saved_searches_path if CurrentUser.user.is_member? %>
-  <%= subnav_link_to "Help", help_page_path(id: "posts") %>
   <% if params[:action] == "index" && CurrentUser.is_privileged? %>
     <li class="divider"></li>
     <%= subnav_link_to "Undo selected", "" %>
