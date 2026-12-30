@@ -157,6 +157,7 @@ RSpec.describe Security::Lockdown do
           -> { patch note_path(note), params: { note: { body: "Changed" } } },
           -> { delete note_path(note) },
           -> { put revert_note_path(note), params: { version_id: note.versions.first.id } },
+          -> { put copy_notes_post_path(note.post), params: { other_post_id: target_post.id } },
         ],
         wiki_pages: [
           -> { post wiki_pages_path, params: { wiki_page: { title: "new_page", body: "Hi" } } },
