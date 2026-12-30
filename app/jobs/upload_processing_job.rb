@@ -2,8 +2,8 @@
 
 # Decodes an uploaded file and turns the upload into a post, outside the web request:
 # integrity check, previews/samples, sound detection, then Post creation. Also regenerates
-# previews for an existing post (mode "post"). Runs on the "uploads" queue, which production
-# serves from the media container alongside video/thumb.
+# previews for an existing post and reindexes it in IQDB (mode "post"). Runs on the "uploads"
+# queue, which production serves from the media container alongside video/thumb.
 #
 # UploadService#start! runs the same steps inline when async processing is off, so there is
 # one code path for both modes.
@@ -37,7 +37,11 @@ class UploadProcessingJob < ApplicationJob
       process_upload(Upload.find_by(id: id), requeue: true, scope_user: true)
     when "post"
       post = Post.find_by(id: id)
-      ImageSampler.generate_post_images(post) if post
+      return unless post
+
+      ImageSampler.generate_post_images(post)
+      # IQDB indexes the preview file, so it can only be queued once that file exists.
+      post.update_iqdb_async
     else
       raise ArgumentError, "unknown mode #{mode.inspect}"
     end

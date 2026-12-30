@@ -119,8 +119,6 @@ class UploadService
       if post.is_video?
         post.generate_video_samples(later: true)
       end
-
-      post.update_iqdb_async
     end
 
     def rescale_notes(post)
