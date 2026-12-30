@@ -273,9 +273,13 @@ class User < ApplicationRecord
     # The old hash is kept behind a prefix: BCrypt rejects it, so it can't log in,
     # but a password reset can still tell when the same password is chosen again.
     def invalidate_password!
-      return if bcrypt_password_hash.to_s.start_with?(INVALIDATED_PASSWORD_PREFIX)
+      return if password_invalidated?
       old_hash = password_hash.presence || bcrypt_password_hash
       update_columns(password_hash: "", bcrypt_password_hash: "#{INVALIDATED_PASSWORD_PREFIX}#{old_hash}")
+    end
+
+    def password_invalidated?
+      bcrypt_password_hash.to_s.start_with?(INVALIDATED_PASSWORD_PREFIX)
     end
 
     # True for the current password, or the last one if staff invalidated it.
