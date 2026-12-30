@@ -4,7 +4,7 @@ require "rails_helper"
 
 # Exercises the upload-karma side effects of UploadService::Replacer#process!, which are
 # otherwise uncovered: PostReplacement#approve! specs mock the Replacer, and the request specs
-# mock approve!. The file pipeline (Upload creation + processing, storage, sample/iqdb work) is
+# mock approve!. The file pipeline (Upload creation + processing, storage, sample work) is
 # stubbed so the spec isolates the karma bookkeeping.
 RSpec.describe UploadService::Replacer do
   include_context "as admin"
@@ -47,7 +47,6 @@ RSpec.describe UploadService::Replacer do
     end
     allow(UploadService::Utils).to receive(:get_file_for_upload).and_return(file_stub)
     allow(UploadService::Utils).to receive(:process_file)
-    allow(post).to receive(:update_iqdb_async)
 
     described_class.new(post: post, replacement: replacement).process!(penalize_current_uploader: penalize)
     upload

@@ -210,6 +210,17 @@ RSpec.describe UploadProcessingJob do
       expect(ImageSampler).to have_received(:generate_post_images).with(post)
     end
 
+    it "queues the IQDB update only after the previews exist" do
+      post = create(:post)
+      allow(IqdbProxy).to receive(:enabled?).and_return(true)
+      IqdbUpdateJob.clear
+      allow(ImageSampler).to receive(:generate_post_images) { expect(IqdbUpdateJob.jobs).to be_empty }
+
+      perform(post.id, "post")
+      expect(ImageSampler).to have_received(:generate_post_images)
+      expect(IqdbUpdateJob.jobs.pluck("args")).to eq([[post.id]])
+    end
+
     it "ignores a missing post" do
       expect { perform(0, "post") }.not_to raise_error
     end
