@@ -40,7 +40,8 @@ export default class ThumbnailEngine {
 
     const article = document.createElement("article");
     const classList = ["thumbnail", "rating-" + post.ratingLong];
-    if (post.isDeleted || post.isUnavailable) classList.push("deleted");
+    if (post.isDeleted) classList.push("deleted");
+    else if (post.isUnavailable) classList.push("unavailable");
     if (post.isPending) classList.push("pending");
     if (showFlagged) classList.push("flagged");
     if (Blacklist.hiddenPosts.has(post.id)) classList.push("blacklisted");

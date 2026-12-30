@@ -96,13 +96,15 @@ article.thumbnail {
       }
     }
     &.blacklisted a.thm-link::before,
-    &.deleted a.thm-link::before {
+    &.deleted a.thm-link::before,
+    &.unavailable a.thm-link::before {
       font-size: calc(#{$image-size} / 10);
     }
 
     div.thm-desc { display: none; }
 
-    &.deleted {
+    &.deleted,
+    &.unavailable {
       a.thm-link {
         width: $image-size;
         aspect-ratio: 1;
@@ -346,6 +348,7 @@ article.thumbnail.placeholder {
 // ============================== //
 
 article.thumbnail.deleted,
+article.thumbnail.unavailable,
 article.thumbnail.blacklisted {
 
   a.thm-link::before {
@@ -373,6 +376,10 @@ article.thumbnail.blacklisted {
 article.thumbnail.deleted a.thm-link::before {
   content: "deleted";
   background: #f008;
+}
+
+article.thumbnail.unavailable a.thm-link::before {
+  content: "hidden";
 }
 
 article.thumbnail.blacklisted {
