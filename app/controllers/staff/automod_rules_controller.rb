@@ -47,7 +47,7 @@ module Staff
     end
 
     def automod_rule_params
-      params.require(:automod_rule).permit(:name, :description, :regex, :enabled, :comments, :usernames, :profile_text)
+      params.require(:automod_rule).permit(:name, :description, :regex, :enabled, :comments, :usernames, :profile_text, :blips, :forum_posts, :forum_topics)
     end
   end
 end

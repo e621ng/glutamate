@@ -17,6 +17,8 @@ class Blip < ApplicationRecord
   validate :validate_parent_exists, on: :create
   validate :validate_creator_is_not_limited, on: :create
 
+  after_commit :enqueue_automod_check, on: %i[create update], if: :saved_change_to_body?
+
   after_update(if: ->(rec) { !rec.saved_change_to_is_deleted? && CurrentUser.id != rec.creator_id }) do |rec|
     ModAction.log(:blip_update, { blip_id: rec.id, user_id: rec.creator_id })
   end
@@ -185,4 +187,10 @@ class Blip < ApplicationRecord
   include ApiMethods
   extend SearchMethods
   include ValidatorMethods
+
+  private
+
+  def enqueue_automod_check
+    AutomodCheckJob.perform_async(id, "blip")
+  end
 end

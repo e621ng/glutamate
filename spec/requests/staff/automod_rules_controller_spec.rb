@@ -113,6 +113,15 @@ RSpec.describe Staff::AutomodRulesController do
       expect(rule.enabled?).to be(false)
     end
 
+    it "saves the content types the rule applies to" do
+      sign_in_as admin
+      patch staff_automod_rule_path(rule), params: { automod_rule: { blips: "1", forum_posts: "1", forum_topics: "1" } }
+      expect(rule.reload).to have_attributes(blips?: true, forum_posts?: true, forum_topics?: true, comments?: false)
+
+      get staff_automod_rules_path
+      expect(response.body).to include("Blips, Forum posts, Forum topic titles")
+    end
+
     it "be forbidden for a moderator" do
       sign_in_as moderator
       patch staff_automod_rule_path(rule), params: { automod_rule: { name: "updated_rule" } }

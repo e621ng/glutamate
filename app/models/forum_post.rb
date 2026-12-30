@@ -30,6 +30,8 @@ class ForumPost < ApplicationRecord
   validate :validate_creator_is_not_limited, on: :create
 
   after_save :delete_topic_if_original_post
+  # ForumUpdater replies to and edits posts as the system user; those changes are not the author's.
+  after_commit :enqueue_automod_check, on: %i[create update], if: -> { saved_change_to_body? && !updater.is_system? }
   after_update(if: ->(rec) { !rec.saved_change_to_is_hidden? && rec.updater_id != rec.creator_id }) do |rec|
     ModAction.log(:forum_post_update, { forum_post_id: rec.id, forum_topic_id: rec.topic_id, user_id: rec.creator_id })
   end
@@ -309,5 +311,11 @@ class ForumPost < ApplicationRecord
 
   def serializable_hash(*)
     ForumPostBlueprint.render_as_hash(self).as_json
+  end
+
+  private
+
+  def enqueue_automod_check
+    AutomodCheckJob.perform_async(id, "forum_post")
   end
 end

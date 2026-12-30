@@ -28,6 +28,9 @@
                 ("Comments" if rule.comments?),
                 ("Usernames" if rule.usernames?),
                 ("Profile text" if rule.profile_text?),
+                ("Blips" if rule.blips?),
+                ("Forum posts" if rule.forum_posts?),
+                ("Forum topic titles" if rule.forum_topics?),
               ].compact.join(", ").presence || "None" %>
             </td>
             <td><%= link_to_user(rule.creator) %></td>

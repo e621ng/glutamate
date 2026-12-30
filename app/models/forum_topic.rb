@@ -20,6 +20,8 @@ class ForumTopic < ApplicationRecord
   accepts_nested_attributes_for :original_post
   after_update :update_original_post
   before_destroy :create_mod_action_for_delete
+  # ForumUpdater prefixes titles as the system user; those changes are not the author's.
+  after_commit :enqueue_automod_check, on: %i[create update], if: -> { saved_change_to_title? && !updater.is_system? }
 
   before_save(if: ->(rec) { rec.new_record? || (!rec.do_not_bump.to_s.truthy? && rec.watched_attributes_changed?) }) do |rec|
     rec.last_bumped_at = Time.current
@@ -320,5 +322,11 @@ class ForumTopic < ApplicationRecord
 
   def serializable_hash(*)
     ForumTopicBlueprint.render_as_hash(self).as_json
+  end
+
+  private
+
+  def enqueue_automod_check
+    AutomodCheckJob.perform_async(id, "forum_topic")
   end
 end
