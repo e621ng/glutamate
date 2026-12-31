@@ -19,6 +19,18 @@ FactoryBot.define do
       apply_to { AutomodRule.flag_value_for("profile_text") }
     end
 
+    trait :for_blips do
+      apply_to { AutomodRule.flag_value_for("blips") }
+    end
+
+    trait :for_forum_posts do
+      apply_to { AutomodRule.flag_value_for("forum_posts") }
+    end
+
+    trait :for_forum_topics do
+      apply_to { AutomodRule.flag_value_for("forum_topics") }
+    end
+
     factory :disabled_automod_rule do
       enabled { false }
     end

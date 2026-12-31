@@ -27,6 +27,24 @@
       <%= f.input_field :profile_text, as: :boolean, class: "st-toggle" %>
       <%= f.label :profile_text, "!", class: "st-toggle", role: "switch" %>
     </div>
+
+    <div class="automod-applies-toggle">
+      <%= f.label :blips %>
+      <%= f.input_field :blips, as: :boolean, class: "st-toggle" %>
+      <%= f.label :blips, "!", class: "st-toggle", role: "switch" %>
+    </div>
+
+    <div class="automod-applies-toggle">
+      <%= f.label :forum_posts %>
+      <%= f.input_field :forum_posts, as: :boolean, class: "st-toggle" %>
+      <%= f.label :forum_posts, "!", class: "st-toggle", role: "switch" %>
+    </div>
+
+    <div class="automod-applies-toggle">
+      <%= f.label :forum_topics, "Forum topic titles" %>
+      <%= f.input_field :forum_topics, as: :boolean, class: "st-toggle" %>
+      <%= f.label :forum_topics, "!", class: "st-toggle", role: "switch" %>
+    </div>
   </div>
 
   <div class="automod-applies-hint">

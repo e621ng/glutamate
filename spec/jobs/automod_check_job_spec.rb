@@ -7,8 +7,9 @@ RSpec.describe AutomodCheckJob do
 
   let(:comment) { create(:comment) }
 
-  def perform(comment_id = comment.id)
-    described_class.new.perform(comment_id)
+  def perform(*args)
+    args = [comment.id] if args.empty?
+    described_class.new.perform(*args)
   end
 
   describe "comment body checks" do
@@ -33,6 +34,64 @@ RSpec.describe AutomodCheckJob do
     it "does not create a ticket when the only matching rule is not a for_comments rule" do
       create(:automod_rule, :for_usernames, regex: comment.body)
       expect { perform }.not_to change(Ticket, :count)
+    end
+  end
+
+  describe "blip checks" do
+    let(:blip) { create(:blip, body: "this contains badword") }
+
+    it "creates a blip ticket when the body matches a for_blips rule" do
+      create(:automod_rule, :for_blips, regex: "badword")
+      expect { perform(blip.id, "blip") }.to change(Ticket, :count).by(1)
+      expect(Ticket.last).to have_attributes(qtype: "blip", disp_id: blip.id, accused_id: blip.creator_id)
+    end
+
+    it "ignores rules for other content" do
+      create(:automod_rule, :for_comments, regex: "badword")
+      expect { perform(blip.id, "blip") }.not_to change(Ticket, :count)
+    end
+  end
+
+  describe "forum checks" do
+    let(:topic) { create(:forum_topic, title: "a badtitle", original_post_attributes: { body: "this contains badword" }) }
+    let(:original_post) { topic.original_post }
+
+    it "creates a forum ticket when the body matches a for_forum_posts rule" do
+      create(:automod_rule, :for_forum_posts, regex: "badword")
+      expect { perform(original_post.id, "forum_post") }.to change(Ticket, :count).by(1)
+      expect(Ticket.last).to have_attributes(qtype: "forum", disp_id: original_post.id, accused_id: original_post.creator_id)
+    end
+
+    it "tickets the original post when the topic title matches a for_forum_topics rule" do
+      create(:automod_rule, :for_forum_topics, regex: "badtitle")
+      create(:forum_post, topic_id: topic.id)
+      expect { perform(topic.id, "forum_topic") }.to change(Ticket, :count).by(1)
+      expect(Ticket.last).to have_attributes(qtype: "forum", disp_id: original_post.id, accused_id: topic.creator_id)
+    end
+
+    it "only checks the title or the body, not both" do
+      create(:automod_rule, :for_forum_topics, regex: "badtitle")
+      expect { perform(original_post.id, "forum_post") }.not_to change(Ticket, :count)
+      AutomodRule.delete_all
+      create(:automod_rule, :for_forum_posts, regex: "badword")
+      expect { perform(topic.id, "forum_topic") }.not_to change(Ticket, :count)
+    end
+
+    it "does not accuse a replier of the title when the original post is gone" do
+      create(:automod_rule, :for_forum_topics, regex: "badtitle")
+      reply = create(:forum_post, topic_id: topic.id)
+      reply.update_columns(creator_id: create(:user).id)
+      original_post.destroy!
+      expect { perform(topic.id, "forum_topic") }.not_to change(Ticket, :count)
+    end
+
+    it "opens a single ticket when both the title and the body match" do
+      create(:automod_rule, :for_forum_topics, regex: "badtitle")
+      create(:automod_rule, :for_forum_posts, regex: "badword")
+      expect do
+        perform(original_post.id, "forum_post")
+        perform(topic.id, "forum_topic")
+      end.to change(Ticket, :count).by(1)
     end
   end
 
