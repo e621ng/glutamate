@@ -374,5 +374,30 @@ describe("Blacklist", () => {
       await tick();
       expect($thumb.hasClass("blacklisted")).toBe(false);
     });
+
+    it("toggles protected: prefix via setFilterProtected while preserving casing and comments", async () => {
+      const fetchMock = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }));
+      vi.stubGlobal("fetch", fetchMock);
+      const { Blacklist } = await load(["  Fox # keep me", "# fox", "Protected:Wolf # stay", "wolf"]);
+      const CurrentUser = (await import("@/models/CurrentUser")).default;
+
+      expect(Blacklist.setFilterProtected("missing", true)).toBe(false);
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      expect(Blacklist.setFilterProtected("fox", true)).toBe(true);
+      await tick();
+      expect(CurrentUser.blacklist).toEqual(["  protected: Fox # keep me", "# fox", "Protected:Wolf # stay", "wolf"]);
+      expect(Blacklist.filters["fox"].protected).toBe(true);
+
+      expect(Blacklist.setFilterProtected("fox", false)).toBe(true);
+      await tick();
+      expect(CurrentUser.blacklist).toEqual(["  Fox # keep me", "# fox", "Protected:Wolf # stay", "wolf"]);
+      expect(Blacklist.filters["fox"].protected).toBe(false);
+
+      expect(Blacklist.setFilterProtected("wolf", false)).toBe(true);
+      await tick();
+      expect(CurrentUser.blacklist).toEqual(["  Fox # keep me", "# fox", "Wolf # stay", "wolf"]);
+      expect(Blacklist.filters["wolf"].protected).toBe(false);
+    });
   });
 });

@@ -19,8 +19,15 @@ function render (): void {
     <a id="blacklist-edit-link" href="#">Edit</a>
     <div id="blacklist-edit-dialog">
       <textarea id="blacklist-edit"></textarea>
-      <button id="blacklist-save">Save</button>
-      <button id="blacklist-cancel">Cancel</button>
+      <div class="blacklist-edit-footer">
+        <button id="blacklist-save">Save</button>
+        <div class="blacklist-rmb-setting">
+          <span class="blacklist-rmb-label">Toggle protection via RMB</span>
+          <input type="checkbox" id="blacklist-rmb-toggle" class="st-toggle" />
+          <label for="blacklist-rmb-toggle" class="st-toggle" role="switch">!</label>
+        </div>
+        <button id="blacklist-cancel">Cancel</button>
+      </div>
     </div>`;
 }
 
@@ -67,5 +74,27 @@ describe("BlacklistQuickEdit", () => {
   it("does nothing without the dialog", async () => {
     await load();
     expect(dialogs).toHaveLength(0);
+  });
+
+  it("persists the RMB protection toggle in local storage", async () => {
+    render();
+    await load();
+    const toggle = document.querySelector<HTMLInputElement>("#blacklist-rmb-toggle");
+
+    expect(toggle.checked).toBe(false);
+    expect(localStorage.getItem("e6.blk.protect_rmb")).toBeNull();
+
+    toggle.checked = true;
+    toggle.dispatchEvent(new Event("change"));
+    expect(localStorage.getItem("e6.blk.protect_rmb")).toBe("true");
+
+    // Reopening the dialog stays synced with storage
+    toggle.checked = false;
+    document.getElementById("blacklist-edit-link").click();
+    expect(toggle.checked).toBe(true);
+
+    toggle.checked = false;
+    toggle.dispatchEvent(new Event("change"));
+    expect(localStorage.getItem("e6.blk.protect_rmb")).toBeNull();
   });
 });

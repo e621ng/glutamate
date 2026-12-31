@@ -107,6 +107,7 @@ class LStorage extends StorageObject {
     Collapsed: true,
     AnonymousBlacklist: "[]",
     FilterState: new Set<string>(),
+    ProtectToggleRMB: false,
   };
 
   Users = {
@@ -319,6 +320,7 @@ const StorageKeys: StorageConfig<LStorage> = {
     Collapsed: "e6.blk.collapsed",
     AnonymousBlacklist: null, // Uses a custom getter/setter below to fetch defaults from a metatag
     FilterState: null, // Uses a custom getter/setter below to patch the Set functions
+    ProtectToggleRMB: "e6.blk.protect_rmb",
   },
 
   "Users": {

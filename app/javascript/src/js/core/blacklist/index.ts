@@ -130,6 +130,32 @@ class Blacklist {
     this.invalidate();
   }
 
+  /**
+   * Adds or removes the leading `protected:` prefix on every blacklist line
+   * matching the normalized filter text, preserving line casing and comments.
+   */
+  public setFilterProtected (targetText: string, protect: boolean): boolean {
+    let changed = false;
+    const updated = CurrentUser.blacklist.map((entry) => {
+      const parsed = Filter.create(entry);
+      if (!parsed || parsed.text !== targetText) return entry;
+
+      if (protect) {
+        if (parsed.protected) return entry;
+        changed = true;
+        return entry.replace(/^(\s*)/, "$1protected: ");
+      }
+
+      if (!parsed.protected) return entry;
+      changed = true;
+      return entry.replace(/^(\s*)protected:\s*/i, "$1");
+    });
+
+    if (!changed) return false;
+    CurrentUser.blacklist = updated;
+    return true;
+  }
+
 
   /* ============================== */
   /* ========== Commit ============ */

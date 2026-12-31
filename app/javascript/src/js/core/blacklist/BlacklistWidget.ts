@@ -140,6 +140,11 @@ export default class BlacklistWidget {
           // The Blacklist commits and rebuilds the widget
           filter.enabled = !filter.enabled;
         })
+        .on("contextmenu", (event) => {
+          if (!LStorage.Blacklist.ProtectToggleRMB) return;
+          event.preventDefault();
+          Blacklist.setFilterProtected(name, !filter.protected);
+        })
         .appendTo(this.$container);
 
       const link = $("<a>")
