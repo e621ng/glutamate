@@ -233,7 +233,7 @@ export default class AuthOverlay {
             return;
           }
 
-          // The account is throttled and needs a captcha, which only the full page can render.
+          // The login needs a captcha, which only the full page can render.
           if (xhr.responseJSON?.code === "captcha_required") {
             window.location.href = xhr.responseJSON?.url ?? "/session/new";
             return;

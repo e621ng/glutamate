@@ -199,6 +199,123 @@ RSpec.describe SessionsController do
       end
     end
 
+    context "when an IP logs in to several unfamiliar accounts" do
+      let(:unfamiliar_limiter) { RateLimiter.new("login:unfamiliar:127.0.0.1", limit: 2, period: 6.hours) }
+      let(:params) { { session: { name: member.name, password: "hexerade" } } }
+
+      before do
+        allow(RateLimiter).to receive(:new).with(a_string_starting_with("login:unfamiliar:"), any_args).and_call_original
+        allow(Danbooru.config.custom_configuration).to receive(:enable_turnstile?).and_return(true)
+        allow(TurnstileVerifier).to receive(:verify).and_return(false)
+      end
+
+      # A fresh store, so logins counted by other examples do not leak in.
+      around do |example|
+        original = Rails.cache
+        Rails.cache = ActiveSupport::Cache::MemoryStore.new
+        example.run
+      ensure
+        Rails.cache = original
+      end
+
+      def login_count
+        Cache.fetch("throttle:login:unfamiliar:127.0.0.1", raw: true).to_i
+      end
+
+      it "asks for a captcha on the third account" do
+        create_list(:user, 2).each do |user|
+          post session_path, params: { session: { name: user.name, password: "hexerade" } }
+          expect(session[:user_id]).to eq(user.id)
+          delete session_path
+        end
+
+        post session_path, params: params
+        expect(response).to redirect_to(new_session_path(captcha: 1))
+        expect(flash[:notice]).to match(/Too many accounts/)
+        expect(session[:user_id]).to be_nil
+      end
+
+      it "does not count repeated logins to the same account" do
+        3.times { post session_path, params: params }
+        expect(response).to redirect_to(posts_path)
+        expect(login_count).to eq(1)
+      end
+
+      it "does not count failed logins" do
+        post session_path, params: { session: { name: member.name, password: "wrong_password" } }
+        expect(login_count).to eq(0)
+      end
+
+      it "counts an account with 2FA once, however often its password is entered" do
+        create(:user_totp, user: member)
+        3.times { post session_path, params: params }
+        expect(response).to redirect_to(totp_session_path)
+        expect(login_count).to eq(1)
+      end
+
+      it "counts IPv6 addresses per /64" do
+        limiter = RateLimiter.new("login:unfamiliar:2001:db8:1:2::", limit: 2, period: 6.hours)
+        post session_path, params: params, env: { "REMOTE_ADDR" => "2001:db8:1:2:3:4:5:6" }
+        expect(limiter.hit!).to eq(2)
+      end
+
+      context "when over the limit" do
+        before { unfamiliar_limiter.hit!(2) }
+
+        it "answers the same way whether or not the password is right" do
+          bodies = %w[hexerade wrong_password].map do |password|
+            post session_path(format: :json), params: { session: { name: member.name, password: password } }
+            expect(response).to have_http_status(:too_many_requests)
+            response.parsed_body
+          end
+          expect(bodies.uniq.size).to eq(1)
+          expect(bodies.first).to include("code" => "captcha_required", "url" => new_session_path(captcha: 1))
+        end
+
+        it "stops asking after 6 hours" do
+          travel_to(5.hours.from_now) { post session_path, params: params }
+          expect(session[:user_id]).to be_nil
+          travel_to(7.hours.from_now) { post session_path, params: params }
+          expect(session[:user_id]).to eq(member.id)
+        end
+
+        it "still rejects a wrong password after a solved captcha" do
+          allow(TurnstileVerifier).to receive(:verify).and_return(true)
+          post session_path, params: { session: { name: member.name, password: "wrong_password" } }
+          expect(flash[:notice]).to match(/incorrect/i)
+          expect(ip_limiter).to have_received(:hit!)
+          expect(session[:user_id]).to be_nil
+        end
+
+        it "logs in when the captcha is solved" do
+          allow(TurnstileVerifier).to receive(:verify).and_return(true)
+          post session_path, params: params
+          expect(session[:user_id]).to eq(member.id)
+        end
+
+        it "verifies the token only once when the account is throttled too" do
+          allow(account_limiter).to receive(:throttled?).and_return(true)
+          allow(TurnstileVerifier).to receive(:verify).and_return(true)
+          post session_path, params: params
+          expect(session[:user_id]).to eq(member.id)
+          expect(TurnstileVerifier).to have_received(:verify).once
+        end
+
+        it "skips the captcha for an account that has used this IP" do
+          create(:user_ip_address, user: member, ip_addr: "127.0.0.1")
+          post session_path, params: params
+          expect(session[:user_id]).to eq(member.id)
+          expect(login_count).to eq(2)
+        end
+
+        it "does not block logins when turnstile is disabled" do
+          allow(Danbooru.config.custom_configuration).to receive(:enable_turnstile?).and_return(false)
+          post session_path, params: params
+          expect(session[:user_id]).to eq(member.id)
+        end
+      end
+    end
+
     context "with a name no account can have" do
       it "does not construct an account limiter for a blank name" do
         post session_path, params: { session: { name: "", password: "hexerade" } }

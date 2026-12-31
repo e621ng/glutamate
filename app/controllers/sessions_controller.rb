@@ -26,8 +26,16 @@ class SessionsController < ApplicationController
       return
     end
     account_limiter = account_limiter_for(sparams[:name])
-    if account_limiter&.throttled? && !known_ip?(sparams[:name]) && reject_throttled_account?(sparams[:url])
-      return
+    # Read before authenticating: a successful login makes this IP a known one.
+    # The captcha also comes before the password check, so it never confirms a password.
+    unfamiliar_login = !known_ip?(sparams[:name])
+    if unfamiliar_login
+      # One captcha covers both limiters, because a Turnstile token only verifies once.
+      if account_limiter&.throttled?
+        return if reject_throttled_account?(sparams[:url])
+      elsif Danbooru.config.enable_turnstile? && unfamiliar_login_limiter.throttled?
+        return if reject_missing_captcha?(sparams[:url], "Too many accounts logged in from your network. Please complete the captcha and try again.")
+      end
     end
 
     session_creator = SessionCreator.new(request, session, cookies, sparams[:name], sparams[:password], sparams[:remember].to_s.truthy?)
@@ -36,6 +44,7 @@ class SessionsController < ApplicationController
     case session_creator.authenticate(url: url)
     when :succeeded
       account_limiter&.reset!
+      count_unfamiliar_login(sparams[:name]) if unfamiliar_login
       DanbooruLogger.add_attributes("user.login" => "success")
       respond_to do |fmt|
         fmt.html { redirect_to(url || posts_path) }
@@ -43,6 +52,8 @@ class SessionsController < ApplicationController
       end
     when :totp_required
       account_limiter&.reset!
+      # The password was right, which is what someone testing a leaked list wants to learn.
+      count_unfamiliar_login(sparams[:name]) if unfamiliar_login
       DanbooruLogger.add_attributes("user.login" => "totp_challenge")
       respond_to do |fmt|
         fmt.html { redirect_to(totp_session_path) }
@@ -150,8 +161,28 @@ class SessionsController < ApplicationController
     RateLimiter.new("login:account:#{normalized}", limit: 20, period: 1.hour)
   end
 
-  # An IP the account has logged in from before bypasses the account limiter,
-  # so a stranger cannot lock the real owner out of their usual location.
+  # Correct passwords for accounts this IP has not used before. Someone with a list of
+  # leaked logins never fails, so login_limiter does not see them. Only ever asks for a
+  # captcha, because VPNs and mobile networks share IPs. IPv6 is counted per /64, since
+  # one connection can use any address in it.
+  def unfamiliar_login_limiter
+    RateLimiter.new("login:unfamiliar:#{login_network}", limit: 2, period: 6.hours)
+  end
+
+  # Counts each account once. Until 2FA is completed the IP stays unfamiliar, so one
+  # person retrying would otherwise look like several accounts.
+  def count_unfamiliar_login(name)
+    seen = RateLimiter.new("login:unfamiliar:#{login_network}:#{User.normalize_name(name)}", limit: 1, period: 6.hours)
+    unfamiliar_login_limiter.hit! if seen.hit! == 1
+  end
+
+  def login_network
+    ip = UserIpTracker.normalize(request.remote_ip)
+    ip&.ipv6? ? ip.mask(64) : ip
+  end
+
+  # An IP the account has logged in from before bypasses the account limiter and the
+  # captcha, so a stranger cannot lock the real owner out of their usual location.
   def known_ip?(name)
     user = User.find_by_name(name) # rubocop:disable Rails/DynamicFindBy
     ip = UserIpTracker.normalize(request.remote_ip)
@@ -159,28 +190,31 @@ class SessionsController < ApplicationController
     user.last_ip_addr.to_s == ip.to_s || UserIpAddress.where(user_id: user.id, ip_addr: ip.to_s).exists?
   end
 
-  # Renders the rejection and returns true, unless Turnstile is on and the
-  # attempt carries a solved token. The login overlay cannot host the widget
-  # (its injected scripts are not nonced), so JSON callers get a url to the
-  # full page instead.
   def reject_throttled_account?(url)
     if Danbooru.config.enable_turnstile?
-      return false if TurnstileVerifier.verify(params["cf-turnstile-response"], request.remote_ip)
+      return reject_missing_captcha?(url, "Too many failed login attempts for this account. Please complete the captcha and try again.")
+    end
 
-      DanbooruLogger.add_attributes("user.login" => "captcha_required")
-      message = "Too many failed login attempts for this account. Please complete the captcha and try again."
-      captcha_url = new_session_path({ url: local_redirect_path(url), captcha: 1 }.compact)
-      respond_to do |fmt|
-        fmt.html { redirect_to(captcha_url, notice: message) }
-        fmt.json { render_login_error(429, message, code: "captcha_required", url: captcha_url) }
-      end
-    else
-      DanbooruLogger.add_attributes("user.login" => "account_rate_limited")
-      message = "Too many failed login attempts for this account. Try again later."
-      respond_to do |fmt|
-        fmt.html { redirect_to(new_session_path, notice: message) }
-        fmt.json { render_login_error(429, message) }
-      end
+    DanbooruLogger.add_attributes("user.login" => "account_rate_limited")
+    message = "Too many failed login attempts for this account. Try again later."
+    respond_to do |fmt|
+      fmt.html { redirect_to(new_session_path, notice: message) }
+      fmt.json { render_login_error(429, message) }
+    end
+    true
+  end
+
+  # Renders the rejection and returns true, unless the attempt carries a solved
+  # Turnstile token. The login overlay cannot host the widget (its injected
+  # scripts are not nonced), so JSON callers get a url to the full page instead.
+  def reject_missing_captcha?(url, message)
+    return false if TurnstileVerifier.verify(params["cf-turnstile-response"], request.remote_ip)
+
+    DanbooruLogger.add_attributes("user.login" => "captcha_required")
+    captcha_url = new_session_path({ url: local_redirect_path(url), captcha: 1 }.compact)
+    respond_to do |fmt|
+      fmt.html { redirect_to(captcha_url, notice: message) }
+      fmt.json { render_login_error(429, message, code: "captcha_required", url: captcha_url) }
     end
     true
   end
