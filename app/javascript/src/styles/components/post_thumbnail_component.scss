@@ -129,7 +129,7 @@ article.thumbnail .thm-desc {
 
   // Rating-dependent colors
   @each $name, $color in ("e": "red", "q": "yellow", "s": "green") {
-    &.thm-rating-#{$name} { background-color: palette.color("background-#{$color}"); }
+    &.thm-rating-#{$name} { background: linear-gradient(to right, var(--color-section-lighten-5) 50%, palette.color("background-#{$color}") 50%); }
   }
 
   // Column A: score, favorites, comments
